@@ -1,15 +1,313 @@
 {% extends "admin/base.html" %}
-{% block title %}Quản lý sản phẩm{% endblock %}
-{% block admin_content %}
-<h1>Quản lý sản phẩm</h1>
-<div class="panel"><h2>Thêm sản phẩm</h2><form class="admin-form" method="post">
-<input name="name" placeholder="Tên sản phẩm" required><input name="brand" placeholder="Hãng" required>
-<input name="price" type="number" placeholder="Giá" required><input name="old_price" type="number" placeholder="Giá cũ">
-<input name="stock" type="number" placeholder="Tồn kho" required><input name="rating" type="number" step="0.1" value="5">
-<input name="image" placeholder="URL ảnh (tùy chọn)"><textarea name="description" placeholder="Mô tả"></textarea><textarea name="specs" placeholder="Thông số"></textarea>
-<label><input type="checkbox" name="is_featured"> Nổi bật</label><label><input type="checkbox" name="is_new"> Mới</label><label><input type="checkbox" name="is_sale"> Khuyến mãi</label>
-<button class="btn primary">+ Thêm sản phẩm</button></form></div>
-<div class="panel"><form class="search-line"><input name="q" value="{{ request.args.get('q','') }}" placeholder="Tìm sản phẩm..."><button class="btn">Tìm</button></form>
-<table><tr><th>ID</th><th>Sản phẩm</th><th>Hãng</th><th>Giá</th><th>Kho</th><th>Thao tác</th></tr>
-{% for p in products %}<tr><td>{{ p.id }}</td><td>{{ p.name }}</td><td>{{ p.brand }}</td><td>{{ "{:,.0f}".format(p.price) }}đ</td><td>{{ p.stock }}</td><td><form method="post" action="{{ url_for('admin_product_delete', product_id=p.id) }}" onsubmit="return confirm('Xóa sản phẩm này?')"><button class="link-danger">Xóa</button></form></td></tr>{% endfor %}</table></div>
+
+{% block title %}Quản lý sản phẩm - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">Quản lý sản phẩm</h3>
+        <p class="text-muted small mb-0">Danh sách, cập nhật tồn kho và thông tin chi tiết các dòng điện thoại trong kho</p>
+    </div>
+    <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold" data-bs-toggle="modal" data-bs-target="#addProductModal">
+        <i class="bi bi-plus-circle me-1"></i> Thêm sản phẩm mới
+    </button>
+</div>
+
+<!-- KHUNG TÌM KIẾM & BỘ LỌC -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-3">
+        <form method="GET" action="{{ url_for('admin_products') }}" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="q" value="{{ q or '' }}" class="form-control" placeholder="Tìm theo tên máy, hãng...">
+            </div>
+            <div class="col-md-3">
+                <select name="brand" class="form-select">
+                    <option value="">-- Tất cả hãng --</option>
+                    {% for b in brands %}
+                        <option value="{{ b }}" {% if brand_filter == b %}selected{% endif %}>{{ b }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="stock_status" class="form-select">
+                    <option value="">-- Tồn kho --</option>
+                    <option value="in_stock" {% if stock_filter == 'in_stock' %}selected{% endif %}>Còn hàng (&gt;5)</option>
+                    <option value="low_stock" {% if stock_filter == 'low_stock' %}selected{% endif %}>Sắp hết (1-5)</option>
+                    <option value="out_of_stock" {% if stock_filter == 'out_of_stock' %}selected{% endif %}>Hết hàng (0)</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-secondary w-100 fw-semibold">Tìm kiếm</button>
+                {% if q or brand_filter or stock_filter %}
+                    <a href="{{ url_for('admin_products') }}" class="btn btn-outline-secondary" title="Đặt lại">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- BẢNG DANH SÁCH SẢN PHẨM (CHỈ CHỨA CÁC THẺ TR HỢP LỆ) -->
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light text-secondary small">
+                <tr>
+                    <th class="ps-4">ID</th>
+                    <th>Hình ảnh</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Hãng</th>
+                    <th>Giá bán</th>
+                    <th>Tồn kho</th>
+                    <th class="text-center pe-4">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if products %}
+                    {% for p in products %}
+                    <tr>
+                        <td class="ps-4 fw-semibold text-muted">#{{ p.id }}</td>
+                        <td>
+                            <img src="{{ p.image }}" alt="{{ p.name }}" width="44" height="44"
+                                 class="rounded object-fit-contain border bg-white p-1"
+                                 onerror="this.onerror=null; this.src='https://placehold.co/100x100?text=Phone';">
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ p.name }}</div>
+                            <div class="small">
+                                {% if p.is_featured %}<span class="badge bg-primary-subtle text-primary me-1">Nổi bật</span>{% endif %}
+                                {% if p.is_new %}<span class="badge bg-success-subtle text-success me-1">Mới</span>{% endif %}
+                                {% if p.is_sale %}<span class="badge bg-danger-subtle text-danger">Giảm giá</span>{% endif %}
+                            </div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border px-3 py-2">{{ p.brand }}</span></td>
+                        <td>
+                            {% set cur_p = (p.price | int) if p.price else 0 %}
+                            {% set old_p = (p.old_price | int) if p.old_price else 0 %}
+                            <div class="fw-bold text-danger">{{ "{:,.0f}".format(cur_p) }}đ</div>
+                            {% if old_p > cur_p %}
+                                <div class="small text-muted text-decoration-line-through">{{ "{:,.0f}".format(old_p) }}đ</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% set st_qty = (p.stock | int) if p.stock else 0 %}
+                            {% if st_qty <= 0 %}
+                                <span class="badge bg-danger-subtle text-danger px-3 py-2 rounded-pill">Hết hàng</span>
+                            {% elif st_qty <= 5 %}
+                                <span class="badge bg-warning-subtle text-warning-emphasis px-3 py-2 rounded-pill">Sắp hết ({{ st_qty }} máy)</span>
+                            {% else %}
+                                <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill">{{ st_qty }} máy</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center pe-4">
+                            <div class="d-inline-flex gap-2 align-items-center">
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-circle"
+                                        data-bs-toggle="modal" data-bs-target="#editProductModal{{ p.id }}" title="Chỉnh sửa">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('admin_delete_product', product_id=p.id) }}" class="d-inline"
+                                      onsubmit="return confirm('Bạn có chắc chắn muốn xóa sản phẩm {{ p.name }}?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            Không tìm thấy sản phẩm nào phù hợp.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- CÁC MODAL CHỈNH SỬA SẢN PHẨM (ĐẶT BÊN NGOÀI BẢNG ĐỂ KHÔNG VỠ LAYOUT) -->
+{% for p in products %}
+    {% set cur_p = (p.price | int) if p.price else 0 %}
+    {% set old_p = (p.old_price | int) if p.old_price else 0 %}
+    {% set st_qty = (p.stock | int) if p.stock else 0 %}
+    <div class="modal fade" id="editProductModal{{ p.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <form method="POST" action="{{ url_for('admin_edit_product', product_id=p.id) }}" class="modal-content rounded-4 border-0">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Chỉnh sửa sản phẩm #{{ p.id }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-start">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Tên sản phẩm</label>
+                            <input type="text" name="name" value="{{ p.name }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Hãng sản xuất</label>
+                            <input type="text" name="brand" value="{{ p.brand }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Giá bán (VNĐ)</label>
+                            <input type="number" name="price" value="{{ cur_p }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Giá gốc (VNĐ)</label>
+                            <input type="number" name="old_price" value="{{ old_p if old_p > 0 else '' }}" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Số lượng tồn kho</label>
+                            <input type="number" name="stock" value="{{ st_qty }}" class="form-control" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Link hình ảnh</label>
+                            <input type="text" name="image" value="{{ p.image }}" class="form-control">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Thông số kỹ thuật</label>
+                            <input type="text" name="specs" value="{{ p.specs }}" class="form-control">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Mô tả chi tiết</label>
+                            <textarea name="description" rows="2" class="form-control">{{ p.description }}</textarea>
+                        </div>
+                        <div class="col-12 d-flex gap-4 pt-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_featured" id="feat{{ p.id }}" {% if p.is_featured %}checked{% endif %}>
+                                <label class="form-check-label small" for="feat{{ p.id }}">Sản phẩm nổi bật</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_new" id="new{{ p.id }}" {% if p.is_new %}checked{% endif %}>
+                                <label class="form-check-label small" for="new{{ p.id }}">Hàng mới về</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="is_sale" id="sale{{ p.id }}" {% if p.is_sale %}checked{% endif %}>
+                                <label class="form-check-label small" for="sale{{ p.id }}">Đang giảm giá</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endfor %}
+
+<!-- MODAL THÊM SẢN PHẨM MỚI -->
+<!-- MODAL THÊM SẢN PHẨM MỚI -->
+<div class="modal fade" id="addProductModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form method="POST" action="{{ url_for('admin_products') }}" enctype="multipart/form-data" class="modal-content rounded-4 border-0">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Thêm sản phẩm mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Tên sản phẩm</label>
+                        <input type="text" name="name" class="form-control" required placeholder="VD: iPhone 16 Pro Max 256GB">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Hãng sản xuất</label>
+                        <input type="text" name="brand" class="form-control" required placeholder="VD: Apple, Samsung...">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Giá bán (VNĐ)</label>
+                        <input type="number" name="price" class="form-control" required placeholder="29990000">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Giá gốc (VNĐ)</label>
+                        <input type="number" name="old_price" class="form-control" placeholder="32990000">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Số lượng tồn kho</label>
+                        <input type="number" name="stock" class="form-control" value="10" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Tải ảnh file</label>
+                        <input
+                            type="file"
+                            id="addProductImageFile"
+                            name="image_file"
+                            class="form-control"
+                            accept=".png,.jpg,.jpeg,.webp,.gif"
+                        >
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Link hình ảnh</label>
+                        <input
+                            type="text"
+                            id="addProductImageUrl"
+                            name="image"
+                            class="form-control"
+                            placeholder="https://... hoặc /static/images/products/..."
+                        >
+                    </div>
+                    <div class="col-12 d-none" id="addImagePreviewWrap">
+                        <img id="addImagePreview" src="" alt="Xem trước ảnh" style="max-height:110px;border-radius:8px;border:1px solid #dee2e6;">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Thông số kỹ thuật</label>
+                        <input type="text" name="specs" class="form-control" placeholder="VD: A18 Pro; OLED 6.9 inch; Camera 48MP; 256GB">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Mô tả chi tiết</label>
+                        <textarea name="description" rows="2" class="form-control" placeholder="Mô tả nổi bật về sản phẩm..."></textarea>
+                    </div>
+                    <div class="col-12 d-flex gap-4 pt-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_featured" id="addFeat">
+                            <label class="form-check-label small" for="addFeat">Sản phẩm nổi bật</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_new" id="addNew" checked>
+                            <label class="form-check-label small" for="addNew">Hàng mới về</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_sale" id="addSale">
+                            <label class="form-check-label small" for="addSale">Đang giảm giá</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary fw-semibold">Thêm sản phẩm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+const fileInput = document.getElementById("addProductImageFile");
+const urlInput = document.getElementById("addProductImageUrl");
+const previewWrap = document.getElementById("addImagePreviewWrap");
+const previewImg = document.getElementById("addImagePreview");
+
+function updatePreview(src) {
+  const clean = (src || "").trim();
+  if (!clean) {
+    previewWrap?.classList.add("d-none");
+    return;
+  }
+  if (previewImg) previewImg.src = clean;
+  previewWrap?.classList.remove("d-none");
+}
+
+fileInput?.addEventListener("change", () => {
+  const file = fileInput.files?.[0];
+  if (file) updatePreview(URL.createObjectURL(file));
+});
+
+urlInput?.addEventListener("input", () => {
+  if (!fileInput?.files?.length) updatePreview(urlInput.value);
+});
+</script>
 {% endblock %}

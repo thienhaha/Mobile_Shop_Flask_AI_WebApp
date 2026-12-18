@@ -1,0 +1,214 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Quản lý AI Chatbot - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">Quản lý AI Chatbot Tư vấn</h3>
+        <p class="text-muted small mb-0">Cấu hình từ khóa, câu trả lời mẫu, kiểm thử gợi ý sản phẩm và theo dõi lịch sử hội thoại</p>
+    </div>
+
+    <!-- Cập nhật / Đồng bộ dữ liệu sản phẩm -->
+    <div class="d-flex gap-2">
+        <form method="POST" action="{{ url_for('admin_chatbot_sync_products') }}">
+            <button type="submit" class="btn btn-primary fw-semibold">
+                <i class="bi bi-arrow-repeat me-1"></i> Cập nhật dữ liệu sản phẩm
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- THÔNG TIN TRẠNG THÁI DỮ LIỆU SẢN PHẨM CỦA CHATBOT -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 d-flex align-items-center gap-3">
+                <div class="rounded-3 bg-success bg-opacity-10 text-success p-3 fs-4">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold">SẢN PHẨM SẴN SÀNG GỢI Ý</div>
+                    <div class="fs-5 fw-bold text-dark">{{ active_products_count }} sản phẩm <span class="text-muted fw-normal small">(Tồn kho &gt; 0)</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 d-flex align-items-center gap-3">
+                <div class="rounded-3 bg-warning bg-opacity-10 text-warning-emphasis p-3 fs-4">
+                    <i class="bi bi-eye-slash"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold">TẠM ẨN DO HẾT HÀNG</div>
+                    <div class="fs-5 fw-bold text-dark">{{ out_of_stock_count }} sản phẩm <span class="text-muted fw-normal small">(Tồn kho = 0)</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-3 d-flex align-items-center gap-3">
+                <div class="rounded-3 bg-primary bg-opacity-10 text-primary p-3 fs-4">
+                    <i class="bi bi-chat-dots"></i>
+                </div>
+                <div>
+                    <div class="text-muted small fw-semibold">LỊCH SỬ TƯ VẤN ĐÃ LƯU</div>
+                    <div class="fs-5 fw-bold text-dark">{{ histories|length }} lượt hỏi đáp</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- CỘT TRÁI: QUẢN LÝ TỪ KHÓA & CÂU TRẢ LỜI MẪU -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold mb-1">Từ khóa tư vấn & Câu trả lời mẫu</h5>
+                <p class="text-muted small mb-0">Cập nhật danh sách từ khóa nhận diện nhu cầu (giá, camera, chơi game, pin) và câu mở đầu của Chatbot</p>
+            </div>
+            <div class="card-body p-4">
+                <div class="accordion" id="chatbotRulesAccordion">
+                    {% for r in rules %}
+                    <div class="accordion-item border rounded-3 mb-3 overflow-hidden">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button {% if not loop.first %}collapsed{% endif %} fw-bold text-dark bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#ruleCollapse{{ r.id }}">
+                                <span class="badge bg-primary me-2">{{ r.intent_key | upper }}</span> {{ r.intent_name }}
+                            </button>
+                        </h2>
+                        <div id="ruleCollapse{{ r.id }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#chatbotRulesAccordion">
+                            <div class="accordion-body bg-white">
+                                <form method="POST" action="{{ url_for('admin_chatbot_update_rule', rule_id=r.id) }}">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold text-secondary">Từ khóa nhận diện (cách nhau bằng dấu phẩy):</label>
+                                        <input type="text" name="keywords" value="{{ r.keywords }}" class="form-control" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold text-secondary">Câu trả lời mẫu:</label>
+                                        <textarea name="reply_template" rows="2" class="form-control" required>{{ r.reply_template }}</textarea>
+                                    </div>
+                                    <div class="text-end">
+                                        <button type="submit" class="btn btn-sm btn-success fw-semibold px-3">
+                                            <i class="bi bi-save me-1"></i> Lưu cấu hình
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: KIỂM TRA KẾT QUẢ GỢI Ý CỦA CHATBOT -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold mb-1">Kiểm tra kết quả gợi ý</h5>
+                <p class="text-muted small mb-0">Nhập thử câu hỏi của khách hàng để kiểm tra danh sách sản phẩm Chatbot đề xuất</p>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('admin_chatbot') }}" class="mb-4">
+                    <input type="hidden" name="action" value="test_bot">
+                    <label class="form-label small fw-semibold text-secondary">Câu hỏi thử nghiệm:</label>
+                    <div class="input-group">
+                        <input type="text" name="test_query" value="{{ test_query }}" class="form-control" 
+                               placeholder="VD: Tư vấn máy chơi game dưới 15 triệu..." required>
+                        <button type="submit" class="btn btn-dark fw-semibold">
+                            <i class="bi bi-play-fill"></i> Chạy thử
+                        </button>
+                    </div>
+                </form>
+
+                {% if test_result %}
+                    <div class="border rounded-4 p-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small fw-bold text-primary"><i class="bi bi-robot me-1"></i> Phản hồi từ Chatbot:</span>
+                            <span class="badge bg-secondary">Nhóm: {{ test_result.intent }}</span>
+                        </div>
+                        <p class="small text-dark bg-white p-2 rounded border mb-3">{{ test_result.reply }}</p>
+
+                        <div class="small fw-bold text-secondary mb-2">Danh sách sản phẩm đề xuất ({{ test_result.products|length }}):</div>
+                        {% if test_result.products %}
+                            <div class="list-group">
+                                {% for p in test_result.products %}
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold small text-dark">{{ p.name }}</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">Hãng: {{ p.brand }} • Tồn kho: {{ p.stock }} • Đánh giá: {{ p.rating }}⭐</div>
+                                    </div>
+                                    <span class="fw-bold text-danger small">{{ "{:,.0f}".format(p.price) }} đ</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-muted small fst-italic">Không có sản phẩm nào được đề xuất.</div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-muted border rounded-4 bg-light bg-opacity-50">
+                        <i class="bi bi-chat-square-text display-6 d-block mb-2"></i>
+                        <span class="small">Nhập một câu hỏi bất kỳ ở trên để xem cách Chatbot phân tích từ khóa và đề xuất sản phẩm.</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BẢNG LỊCH SỬ TƯ VẤN KHÁCH HÀNG -->
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-1">Lịch sử tư vấn khách hàng</h5>
+            <p class="text-muted small mb-0">50 lượt hỏi đáp gần nhất giữa khách hàng và AI Chatbot</p>
+        </div>
+        {% if histories %}
+        <form method="POST" action="{{ url_for('admin_chatbot_clear_history') }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử hội thoại?');">
+                <i class="bi bi-trash me-1"></i> Xóa lịch sử
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    <div class="card-body p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th style="width: 140px;">THỜI GIAN</th>
+                        <th style="width: 22%;">CÂU HỎI KHÁCH HÀNG</th>
+                        <th style="width: 110px;">CHỦ ĐỀ</th>
+                        <th>PHẢN HỒI CỦA BOT</th>
+                        <th style="width: 22%;">SẢN PHẨM ĐÃ GỢI Ý</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if histories %}
+                        {% for h in histories %}
+                        <tr>
+                            <td class="small text-muted">{{ h.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td class="fw-semibold text-dark">{{ h.user_message }}</td>
+                            <td><span class="badge bg-info-subtle text-info-emphasis">{{ h.matched_intent }}</span></td>
+                            <td class="small text-secondary">{{ h.bot_reply }}</td>
+                            <td class="small fw-semibold text-primary">{{ h.recommended_products }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                Chưa có dữ liệu hội thoại nào. Hãy thử nhắn tin với Chatbot ở trang khách hàng để ghi nhận lịch sử.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

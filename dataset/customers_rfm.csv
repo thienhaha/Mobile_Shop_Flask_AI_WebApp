@@ -1,0 +1,5 @@
+user_id,full_name,email,recency,frequency,monetary
+2,Nông H Thiện,dtc235200715@ictu.edu.vn,365,0,0
+991,Khách VIP mẫu,vip@example.com,2,15,80000000
+992,Khách mới mẫu,new@example.com,10,2,15000000
+993,Khách rời bỏ mẫu,churn@example.com,180,1,3000000

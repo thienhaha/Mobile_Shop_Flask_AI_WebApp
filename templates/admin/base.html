@@ -1,153 +1,242 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MOBILE SHOP - Quản Trị{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-{% block title %}Quản trị hệ thống - Admin Dashboard{% endblock %}
+    <style>
+        :root {
+            --sidebar-bg: #141a29;
+            --sidebar-hover: #1c2438;
+            --sidebar-active: #2563eb;
+            --main-bg: #f4f6fa;
+        }
 
-{% block content %}
-<style>
-  .admin-wrapper {
-    display: flex;
-    min-height: calc(100vh - 120px);
-    background-color: #f8fafc;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
-    margin: 20px 0;
-  }
+        body {
+            background-color: var(--main-bg);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #333333;
+            margin: 0;
+            overflow-x: hidden;
+        }
 
-  .admin-sidebar {
-    width: 260px;
-    background-color: #1e293b;
-    color: #fff;
-    padding: 24px 16px;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-  }
+        /* Sidebar bên trái */
+        .admin-sidebar {
+            width: 250px;
+            background-color: var(--sidebar-bg);
+            min-height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
 
-  .admin-brand {
-    font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    padding-bottom: 20px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    color: #38bdf8;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
+        .sidebar-brand {
+            padding: 24px 20px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #ffffff;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
 
-  .admin-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    flex-grow: 1;
-  }
+        .sidebar-menu {
+            list-style: none;
+            padding: 0 14px;
+            margin: 0;
+            flex-grow: 1;
+        }
 
-  .admin-nav a {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    color: #94a3b8;
-    text-decoration: none;
-    border-radius: 8px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-  }
+        .sidebar-item {
+            margin-bottom: 6px;
+        }
 
-  .admin-nav a:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #f8fafc;
-    transform: translateX(4px);
-  }
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+        }
 
-  /* Đánh dấu mục đang mở */
-  .admin-nav a.active {
-    background-color: #0284c7;
-    color: #ffffff;
-    font-weight: 600;
-  }
+        .sidebar-link:hover {
+            color: #ffffff;
+            background-color: var(--sidebar-hover);
+        }
 
-  .admin-footer-nav {
-    padding-top: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
+        .sidebar-link.active {
+            color: #ffffff;
+            background-color: var(--sidebar-active);
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+        }
 
-  .admin-footer-nav a {
-    color: #cbd5e1;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border-radius: 8px;
-    text-decoration: none;
-    transition: background-color 0.2s ease;
-  }
+        /* Thân trang bên phải */
+        .admin-main {
+            margin-left: 250px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
 
-  .admin-footer-nav a:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: #fff;
-  }
+        .admin-topbar {
+            background-color: #ffffff;
+            height: 70px;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #edf2f7;
+        }
 
-  .admin-content {
-    flex-grow: 1;
-    padding: 28px 32px;
-    background-color: #ffffff;
-    overflow-y: auto;
-  }
+        .topbar-search {
+            background-color: #f1f5f9;
+            border: 1px solid transparent;
+            border-radius: 20px;
+            padding: 7px 16px 7px 38px;
+            font-size: 0.88rem;
+            width: 240px;
+            outline: none;
+        }
 
-  @media (max-width: 992px) {
-    .admin-wrapper {
-      flex-direction: column;
-    }
-    .admin-sidebar {
-      width: 100%;
-    }
-    .admin-content {
-      padding: 20px;
-    }
-  }
-</style>
+        .topbar-search:focus {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        }
 
-<div class="container-fluid px-3">
-  <div class="admin-wrapper">
-    <!-- Thanh điều hướng Admin (Sidebar) -->
+        .admin-card {
+            background: #ffffff;
+            border-radius: 16px;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR BÊN TRÁI -->
     <aside class="admin-sidebar">
-      <div class="admin-brand">
-        <span>⚙️</span> ADMIN PANEL
-      </div>
+        <a href="{{ url_for('admin_dashboard') }}" class="sidebar-brand">
+            <i class="bi bi-phone-fill text-primary fs-3"></i>
+            <span>MOBILE SHOP</span>
+        </a>
 
-      <nav class="admin-nav">
-        <a href="{{ url_for('admin_dashboard') }}" 
-           class="{% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
-          <span>📊</span> Dashboard
-        </a>
-        <a href="{{ url_for('admin_products') }}" 
-           class="{% if request.endpoint == 'admin_products' %}active{% endif %}">
-          <span>📦</span> Quản lý sản phẩm
-        </a>
-        <a href="{{ url_for('admin_orders') }}" 
-           class="{% if request.endpoint == 'admin_orders' %}active{% endif %}">
-          <span>📑</span> Quản lý đơn hàng
-        </a>
-        <a href="{{ url_for('admin_customers') }}" 
-           class="{% if request.endpoint == 'admin_customers' %}active{% endif %}">
-          <span>👥</span> Quản lý khách hàng
-        </a>
-      </nav>
+        <ul class="sidebar-menu">
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_dashboard') }}" class="sidebar-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+                    <i class="bi bi-grid-fill"></i> Dashboard
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_products') }}" class="sidebar-link {% if request.endpoint == 'admin_products' %}active{% endif %}">
+                    <i class="bi bi-phone"></i> Quản lý sản phẩm
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_categories') }}" class="sidebar-link {% if request.endpoint == 'admin_categories' %}active{% endif %}">
+                    <i class="bi bi-tags"></i> Quản lý danh mục
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_orders') }}" class="sidebar-link {% if request.endpoint == 'admin_orders' %}active{% endif %}">
+                    <i class="bi bi-cart3"></i> Quản lý đơn hàng
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_customers') }}" class="sidebar-link {% if request.endpoint == 'admin_customers' %}active{% endif %}">
+                    <i class="bi bi-people"></i> Quản lý khách hàng
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_warehouse') }}" class="sidebar-link {% if request.endpoint == 'admin_warehouse' %}active{% endif %}">
+                    <i class="bi bi-box-seam"></i> Quản lý kho hàng
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_payments') }}" class="sidebar-link {% if request.endpoint == 'admin_payments' %}active{% endif %}">
+                    <i class="bi bi-credit-card"></i> Quản lý thanh toán
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_reports') }}" class="sidebar-link {% if request.endpoint == 'admin_reports' %}active{% endif %}">
+                    <i class="bi bi-graph-up"></i> Thống kê & Báo cáo
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a href="{{ url_for('admin_chatbot') }}" class="sidebar-link {% if request.endpoint == 'admin_chatbot' %}active{% endif %}">
+                    <i class="bi bi-robot"></i> Quản lý AI Chatbot
+                </a>
+            </li>
+        </ul>
 
-      <div class="admin-footer-nav">
-        <a href="{{ url_for('home') }}">
-          <span>←</span> Về website bán hàng
-        </a>
-      </div>
+        <!-- ĐĂNG XUẤT CHÂN SIDEBAR -->
+        <div class="p-3">
+            <a href="{{ url_for('logout') }}" class="sidebar-link text-danger" onclick="return confirm('Bạn có chắc chắn muốn đăng xuất?');">
+                <i class="bi bi-box-arrow-left"></i> Đăng xuất
+            </a>
+        </div>
     </aside>
 
-    <!-- Khu vực hiển thị nội dung từng trang con -->
-    <main class="admin-content">
-      {% block admin_content %}{% endblock %}
-    </main>
-  </div>
-</div>
-{% endblock %}
+    <!-- NỘI DUNG CHÍNH -->
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div class="fw-bold fs-5 text-dark">Xin chào, Quản trị viên</div>
+
+            <div class="d-flex align-items-center gap-3">
+                <div class="position-relative cursor-pointer">
+                    <i class="bi bi-bell fs-5 text-secondary"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+                        1
+                    </span>
+                </div>
+
+                <div class="position-relative">
+                    <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+                    <input type="text" class="topbar-search" placeholder="Tìm kiếm...">
+                </div>
+
+                <!-- Dropdown Admin góc phải -->
+                <div class="dropdown">
+                    <a href="#" class="d-flex align-items-center gap-2 text-decoration-none text-dark dropdown-toggle" data-bs-toggle="dropdown">
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <span class="small fw-semibold">Admin</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2 rounded-3">
+                        <li>
+                            <a class="dropdown-item py-2 text-danger fw-semibold" href="{{ url_for('logout') }}" onclick="return confirm('Bạn có chắc chắn muốn đăng xuất tài khoản Quản trị?');">
+                                <i class="bi bi-box-arrow-left me-2"></i> Đăng xuất
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <main class="p-4">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

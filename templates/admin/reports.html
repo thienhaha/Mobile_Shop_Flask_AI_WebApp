@@ -1,0 +1,356 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Thống kê & Báo cáo - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<style>
+    @media print {
+        .admin-sidebar, .admin-topbar, .no-print {
+            display: none !important;
+        }
+        .admin-main {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        .card {
+            box-shadow: none !important;
+            border: 1px solid #dee2e6 !important;
+        }
+    }
+</style>
+
+<!-- TIÊU ĐỀ & NÚT XUẤT BÁO CÁO -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold text-dark mb-1">Thống kê & Báo cáo Kinh doanh</h3>
+        <p class="text-muted small mb-0">Dữ liệu tổng hợp từ ngày <strong>{{ data.start_date }}</strong> đến <strong>{{ data.end_date }}</strong></p>
+    </div>
+    <div class="d-flex gap-2 no-print">
+        <a href="{{ url_for('admin_reports_export_excel', start_date=data.start_date, end_date=data.end_date) }}" class="btn btn-success fw-semibold">
+            <i class="bi bi-file-earmark-excel me-1"></i> Xuất Excel
+        </a>
+        <button onclick="window.print()" class="btn btn-danger fw-semibold">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Xuất PDF / In
+        </button>
+    </div>
+</div>
+
+<!-- BỘ LỌC THỜI GIAN -->
+<div class="card border-0 shadow-sm rounded-4 mb-4 no-print">
+    <div class="card-body p-3">
+        <form method="GET" action="{{ url_for('admin_reports') }}" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Từ ngày (Bắt đầu)</label>
+                <input type="date" name="start_date" value="{{ data.start_date }}" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-secondary">Đến ngày (Kết thúc)</label>
+                <input type="date" name="end_date" value="{{ data.end_date }}" class="form-control" required>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-funnel me-1"></i> Lọc báo cáo
+                </button>
+                <a href="{{ url_for('admin_reports') }}" class="btn btn-outline-secondary" title="30 ngày gần nhất">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 1. THẺ TỔNG QUAN (DOANH THU - ĐƠN HÀNG - KHÁCH HÀNG - TỒN KHO) -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <div class="text-muted small fw-semibold mb-1">DOANH THU TRONG KỲ</div>
+                <h4 class="fw-bold text-success mb-2">{{ "{:,.0f}".format(data.total_revenue) }} đ</h4>
+                <div class="small text-muted">Không tính đơn đã hủy</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <div class="text-muted small fw-semibold mb-1">TỔNG SỐ ĐƠN HÀNG</div>
+                <h4 class="fw-bold text-primary mb-2">{{ data.total_orders }} đơn</h4>
+                <div class="small text-muted">Hoàn thành: <strong>{{ data.status_counts.completed }}</strong> • Hủy: <strong>{{ data.status_counts.cancelled }}</strong></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <div class="text-muted small fw-semibold mb-1">KHÁCH HÀNG</div>
+                <h4 class="fw-bold text-dark mb-2">{{ data.total_customers }} khách</h4>
+                <div class="small text-success fw-semibold">+{{ data.new_customers }} khách mới trong kỳ</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4">
+                <div class="text-muted small fw-semibold mb-1">TÌNH TRẠNG TỒN KHO</div>
+                <div class="d-flex justify-content-between small mt-2">
+                    <span class="text-success fw-semibold">Còn hàng (&gt;5):</span>
+                    <span class="fw-bold">{{ data.in_stock_count }} SP</span>
+                </div>
+                <div class="d-flex justify-content-between small">
+                    <span class="text-warning fw-semibold">Sắp hết (1-5):</span>
+                    <span class="fw-bold">{{ data.low_stock_products|length }} SP</span>
+                </div>
+                <div class="d-flex justify-content-between small">
+                    <span class="text-danger fw-semibold">Hết hàng (0):</span>
+                    <span class="fw-bold">{{ data.out_of_stock_products|length }} SP</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. BIỂU ĐỒ DOANH THU & TRẠNG THÁI ĐƠN HÀNG -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h6 class="fw-bold mb-0">Biểu đồ doanh thu theo ngày</h6>
+            </div>
+            <div class="card-body p-4 position-relative">
+                <!-- Thẻ ẩn chứa dữ liệu doanh thu -->
+                <div id="reportData" 
+                     data-labels="{{ data.daily_labels | tojson if data and data.daily_labels else '[]' }}"
+                     data-values="{{ data.daily_values | tojson if data and data.daily_values else '[]' }}"
+                     data-pending="{{ data.status_counts.pending if data and data.status_counts else 0 }}"
+                     data-confirmed="{{ data.status_counts.confirmed if data and data.status_counts else 0 }}"
+                     data-shipping="{{ data.status_counts.shipping if data and data.status_counts else 0 }}"
+                     data-completed="{{ data.status_counts.completed if data and data.status_counts else 0 }}"
+                     data-cancelled="{{ data.status_counts.cancelled if data and data.status_counts else 0 }}">
+                </div>
+                <canvas id="revenueChart" height="110"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h6 class="fw-bold mb-0">Đơn hàng theo trạng thái</h6>
+            </div>
+            <div class="card-body p-4">
+                <canvas id="orderStatusChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. DOANH THU THEO HÃNG & TOP SẢN PHẨM BÁN CHẠY -->
+<div class="row g-4 mb-4">
+    <!-- Doanh thu theo thương hiệu -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h6 class="fw-bold mb-0">Doanh thu theo thương hiệu</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>HÃNG</th>
+                                <th class="text-center">ĐÃ BÁN</th>
+                                <th class="text-end">DOANH THU</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if data.brand_stats %}
+                                {% for b in data.brand_stats %}
+                                <tr>
+                                    <td class="fw-bold text-dark">{{ b.brand }}</td>
+                                    <td class="text-center">{{ b.sold_qty }}</td>
+                                    <td class="text-end fw-bold text-primary">{{ "{:,.0f}".format(b.revenue) }} đ</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="3" class="text-center text-muted py-4">Chưa có dữ liệu bán hàng</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top sản phẩm bán chạy -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h6 class="fw-bold mb-0">Xếp hạng sản phẩm bán chạy</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>TOP</th>
+                                <th>SẢN PHẨM</th>
+                                <th>HÃNG</th>
+                                <th class="text-center">SL BÁN</th>
+                                <th class="text-end">DOANH THU</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if data.top_products %}
+                                {% for p in data.top_products %}
+                                <tr>
+                                    <td><span class="badge bg-dark rounded-pill">#{{ loop.index }}</span></td>
+                                    <td class="fw-semibold text-dark">{{ p.name }}</td>
+                                    <td class="small text-muted">{{ p.brand }}</td>
+                                    <td class="text-center fw-bold text-primary">{{ p.sold_qty }}</td>
+                                    <td class="text-end fw-bold text-success">{{ "{:,.0f}".format(p.revenue) }} đ</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="5" class="text-center text-muted py-4">Chưa có sản phẩm nào bán ra trong kỳ</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 4. CẢNH BÁO TỒN KHO (HẾT HÀNG & SẮP HẾT HÀNG) -->
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-white border-0 pt-4 px-4">
+        <h6 class="fw-bold mb-0 text-danger"><i class="bi bi-exclamation-triangle-fill me-1"></i> Danh sách sản phẩm hết hàng & sắp hết hàng</h6>
+    </div>
+    <div class="card-body p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th>MÃ SP</th>
+                        <th>TÊN SẢN PHẨM</th>
+                        <th>THƯƠNG HIỆU</th>
+                        <th class="text-end">GIÁ BÁN</th>
+                        <th class="text-center">TỒN KHO</th>
+                        <th class="text-center">TRẠNG THÁI</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set alert_products = data.out_of_stock_products + data.low_stock_products %}
+                    {% if alert_products %}
+                        {% for p in alert_products %}
+                        <tr>
+                            <td class="text-muted">#{{ p.id }}</td>
+                            <td class="fw-semibold">{{ p.name }}</td>
+                            <td>{{ p.brand }}</td>
+                            <td class="text-end">{{ "{:,.0f}".format(p.price) }} đ</td>
+                            <td class="text-center fw-bold">{{ p.stock }}</td>
+                            <td class="text-center">
+                                {% if p.stock <= 0 %}
+                                    <span class="badge bg-danger">Hết hàng</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Sắp hết hàng</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-success py-3">Tất cả sản phẩm đều đang có tồn kho dồi dào (&gt; 5 sản phẩm).</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const reportDataEl = document.getElementById('reportData');
+        
+        let dailyLabels = [];
+        let dailyValues = [];
+        let statusPending = 0;
+        let statusConfirmed = 0;
+        let statusShipping = 0;
+        let statusCompleted = 0;
+        let statusCancelled = 0;
+
+        if (reportDataEl) {
+            try {
+                let rawLabels = reportDataEl.getAttribute('data-labels');
+                let rawValues = reportDataEl.getAttribute('data-values');
+                
+                dailyLabels = rawLabels ? JSON.parse(rawLabels) : [];
+                dailyValues = rawValues ? JSON.parse(rawValues) : [];
+                
+                statusPending = parseInt(reportDataEl.getAttribute('data-pending')) || 0;
+                statusConfirmed = parseInt(reportDataEl.getAttribute('data-confirmed')) || 0;
+                statusShipping = parseInt(reportDataEl.getAttribute('data-shipping')) || 0;
+                statusCompleted = parseInt(reportDataEl.getAttribute('data-completed')) || 0;
+                statusCancelled = parseInt(reportDataEl.getAttribute('data-cancelled')) || 0;
+            } catch (e) {
+                console.error("Lỗi parse JSON biểu đồ báo cáo:", e);
+            }
+        }
+
+        // Dữ liệu dự phòng nếu chưa có dữ liệu ngày từ Python
+        if (dailyLabels.length === 0) {
+            dailyLabels = ['18/10', '25/10', '01/11', '08/11', '17/11'];
+            dailyValues = [10000000, 25000000, 15000000, 12000000, 11970000];
+        }
+
+        // 1. Biểu đồ doanh thu theo ngày
+        const revCtx = document.getElementById('revenueChart');
+        if (revCtx) {
+            new Chart(revCtx.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: dailyLabels,
+                    datasets: [{
+                        label: 'Doanh thu (VNĐ)',
+                        data: dailyValues,
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // 2. Biểu đồ trạng thái đơn hàng
+        const statusCtx = document.getElementById('orderStatusChart');
+        if (statusCtx) {
+            new Chart(statusCtx.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Hoàn thành', 'Đã hủy'],
+                    datasets: [{
+                        data: [
+                            statusPending,
+                            statusConfirmed,
+                            statusShipping,
+                            statusCompleted,
+                            statusCancelled
+                        ],
+                        backgroundColor: ['#f59e0b', '#2563eb', '#06b6d4', '#10b981', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

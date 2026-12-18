@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Hóa đơn #{{ order.id }} - MOBILE SHOP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8fafc; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .invoice-box { max-width: 800px; margin: 30px auto; padding: 40px; background: #fff; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.05); }
+        @media print {
+            body { background: #fff; }
+            .invoice-box { box-shadow: none; padding: 0; margin: 0; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="invoice-box">
+    <!-- Nút hành động ngoài in -->
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <a href="javascript:window.close()" class="btn btn-outline-secondary btn-sm">Đóng cửa sổ</a>
+        <button onclick="window.print()" class="btn btn-primary btn-sm fw-bold">In hóa đơn ngay</button>
+    </div>
+
+    <!-- Tiêu đề hóa đơn -->
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">MOBILE SHOP</h2>
+            <div class="text-muted small">Cửa hàng điện thoại & phụ kiện chính hãng</div>
+            <div class="text-muted small">Hotline: 0966.668.888</div>
+        </div>
+        <div class="text-end">
+            <h4 class="fw-bold mb-1">HÓA ĐƠN BÁN HÀNG</h4>
+            <div class="text-muted">Mã đơn: <strong>#{{ order.id }}</strong></div>
+            <div class="text-muted small">Ngày đặt: {{ order.created_at.strftime('%d/%m/%Y %H:%M') }}</div>
+        </div>
+    </div>
+
+    <!-- Thông tin khách hàng -->
+    <div class="row mb-4">
+        <div class="col-6">
+            <h6 class="fw-bold text-secondary mb-2">KHÁCH HÀNG:</h6>
+            <div><strong>{{ order.user.full_name }}</strong></div>
+            <div class="text-muted small">SĐT: {{ order.user.phone or 'Chưa cập nhật' }}</div>
+            <div class="text-muted small">Email: {{ order.user.email }}</div>
+        </div>
+        <div class="col-6 text-end">
+            <h6 class="fw-bold text-secondary mb-2">GIAO HÀNG ĐẾN:</h6>
+            <div>{{ order.address or 'Nhận tại cửa hàng Mobile Shop' }}</div>
+            <div class="text-muted small">
+                Trạng thái: <strong>{{ order_statuses.get(order.status, {}).get('label', order.status) }}</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bảng sản phẩm -->
+    <table class="table table-bordered mb-4">
+        <thead class="table-light">
+            <tr>
+                <th class="text-center" style="width: 50px;">STT</th>
+                <th>Tên sản phẩm</th>
+                <th class="text-center" style="width: 100px;">SL</th>
+                <th class="text-end" style="width: 150px;">Đơn giá</th>
+                <th class="text-end" style="width: 150px;">Thành tiền</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+            <tr>
+                <td class="text-center">{{ loop.index }}</td>
+                <td><strong>{{ item.product.name }}</strong></td>
+                <td class="text-center">{{ item.quantity }}</td>
+                <td class="text-end">{{ "{:,.0f}".format(item.price) }} đ</td>
+                <td class="text-end fw-semibold">{{ "{:,.0f}".format(item.price * item.quantity) }} đ</td>
+            </tr>
+            {% endfor %}
+            <tr>
+                <td colspan="4" class="text-end fw-bold">TỔNG CỘNG THANH TOÁN:</td>
+                <td class="text-end fw-bold text-danger fs-6">{{ "{:,.0f}".format(order.total) }} đ</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Lời cảm ơn và chữ ký -->
+    <div class="row mt-5 pt-3">
+        <div class="col-6 text-center">
+            <p class="fw-bold mb-5">Người nhận hàng</p>
+            <p class="text-muted small">(Ký và ghi rõ họ tên)</p>
+        </div>
+        <div class="col-6 text-center">
+            <p class="fw-bold mb-5">Đại diện Mobile Shop</p>
+            <p class="text-muted small">(Ký và xác nhận)</p>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

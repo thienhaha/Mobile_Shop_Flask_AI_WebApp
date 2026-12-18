@@ -1,0 +1,110 @@
+{% set spec_parts = (p.specs or '').split(';') %}
+{% set screen_res = spec_parts[0].strip() if spec_parts|length > 0 else 'Full HD+' %}
+{% set screen_size = spec_parts[1].strip() if spec_parts|length > 1 else '6.7"' %}
+{% set variants = spec_parts[2].split(',') if spec_parts|length > 2 else ['256 GB'] %}
+{% set gift_badge = spec_parts[3].strip() if spec_parts|length > 3 else '' %}
+
+<div class="col">
+    <div class="card h-100 border border-light-subtle shadow-sm rounded-3 bg-white product-card p-3 d-flex flex-column position-relative">
+        <!-- Nút Yêu thích góc trên bên phải -->
+        {% if current_user %}
+        <form method="POST" action="{{ url_for('toggle_wishlist', product_id=p.id) }}" class="position-absolute top-0 end-0 p-2 z-1">
+            <button type="submit" class="btn btn-sm btn-light border rounded-circle shadow-sm text-danger"
+                    style="width: 30px; height: 30px; padding: 0;" title="Lưu yêu thích">
+                <i class="bi bi-heart"></i>
+            </button>
+        </form>
+        {% endif %}
+
+        <!-- 1. Ảnh sản phẩm -->
+        <a href="{{ url_for('product_detail', product_id=p.id) }}" class="text-center d-block mb-3 pt-1">
+            <img src="{{ url_for('static', filename=p.image.replace('/static/', '').lstrip('/')) }}" alt="{{ p.name }}" loading="lazy"
+                 style="height: 185px; width: 100%; object-fit: contain; transition: transform 0.25s ease;"
+                 class="product-img"
+                 onerror="this.onerror=null; this.src='https://placehold.co/300x300/ffffff/333333?text={{ p.brand }}';">
+        </a>
+
+        <!-- 2. Nhãn Trả chậm 0% & Quà tặng -->
+        <div class="d-flex flex-wrap gap-1 mb-2">
+            <span class="badge bg-light text-secondary border fw-normal px-2 py-1" style="font-size: 0.7rem;">
+                Trả chậm 0%
+            </span>
+            {% if gift_badge and 'Quà' in gift_badge %}
+                <span class="badge bg-light text-secondary border fw-normal px-2 py-1" style="font-size: 0.7rem;">
+                    {{ gift_badge }}
+                </span>
+            {% endif %}
+        </div>
+
+        <!-- 3. Tên sản phẩm -->
+        <a href="{{ url_for('product_detail', product_id=p.id) }}" class="text-decoration-none text-dark mb-2">
+            <h6 class="fw-semibold mb-0 product-title" style="font-size: 0.92rem; line-height: 1.35;" title="{{ p.name }}">
+                {{ p.name }}
+            </h6>
+        </a>
+
+        <!-- 4. Thẻ thông số màn hình (1.5K | 6.59") -->
+        <div class="d-flex flex-wrap gap-1 mb-2">
+            {% if screen_res and not screen_res.replace('.','').isdigit() %}
+                <span class="badge bg-light text-secondary fw-normal px-2 py-1" style="font-size: 0.7rem;">
+                    {{ screen_res }}
+                </span>
+            {% endif %}
+            {% if screen_size %}
+                <span class="badge bg-light text-secondary fw-normal px-2 py-1" style="font-size: 0.7rem;">
+                    {{ screen_size }}
+                </span>
+            {% endif %}
+        </div>
+
+        <!-- 5. Các nút tùy chọn RAM/ROM thực tế -->
+        <div class="d-flex flex-wrap gap-1 mb-2">
+            {% for v in variants %}
+                {% if v.strip() %}
+                <span class="border rounded-2 px-2 py-1 {{ 'border-primary text-primary fw-semibold' if loop.first else 'text-secondary' }}"
+                      style="font-size: 0.7rem;">
+                    {{ v.strip() }}
+                </span>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <!-- 6. Giá bán & Phần trăm giảm giá -->
+        {% set cur_p = (p.price | int) if p.price else 0 %}
+        {% set old_p = (p.old_price | int) if p.old_price else 0 %}
+        <div class="mt-auto">
+            <div class="fw-bold text-danger" style="font-size: 1.05rem;">
+                {{ "{:,.0f}".format(cur_p).replace(",", ".") }}₫
+            </div>
+            {% if old_p > cur_p %}
+                {% set discount = (((old_p - cur_p) / old_p) * 100) | round | int %}
+                <div class="d-flex align-items-center gap-1" style="font-size: 0.78rem;">
+                    <span class="text-muted text-decoration-line-through">
+                        {{ "{:,.0f}".format(old_p).replace(",", ".") }}₫
+                    </span>
+                    <span class="text-danger fw-semibold">-{{ discount }}%</span>
+                </div>
+            {% else %}
+                <div style="height: 18px;"></div>
+            {% endif %}
+
+            <!-- 7. Đánh giá sao, lượt bán & Nút So sánh -->
+            <div class="d-flex justify-content-between align-items-center pt-2 mt-1 border-top border-light">
+                <div class="text-muted" style="font-size: 0.75rem;">
+                    <i class="bi bi-star-fill text-warning"></i>
+                    {% set r_val = p.rating if (p.rating and p.rating <= 5.0) else 4.9 %}
+                    <span class="fw-semibold text-dark">{{ r_val }}</span>
+                    {% set rev = (p.reviews | int) if p.reviews else 1200 %}
+                    <span>• Đã bán {{ "{:,.1f}k".format(rev / 1000).replace(".", ",") if rev >= 1000 else rev }}</span>
+                </div>
+
+                <form method="POST" action="{{ url_for('toggle_compare', product_id=p.id) }}" class="m-0">
+                    <button type="submit" class="btn btn-link p-0 text-decoration-none text-primary d-flex align-items-center gap-1"
+                            style="font-size: 0.76rem;">
+                        <i class="bi bi-plus-circle"></i> So sánh
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

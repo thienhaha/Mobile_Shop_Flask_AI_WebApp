@@ -1,0 +1,102 @@
+{% extends "client/base.html" %}
+{% block title %}{{ product.name }} - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{{ url_for('home') }}" class="text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('products') }}" class="text-decoration-none">Điện thoại</a></li>
+            <li class="breadcrumb-item active">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Khung chi tiết sản phẩm 2 cột -->
+    <div class="bg-white rounded-4 shadow-sm p-4 mb-4">
+        <div class="row g-4 align-items-center">
+            <!-- Cột trái: Ảnh sản phẩm giới hạn kích thước chuẩn -->
+            <div class="col-md-5 text-center">
+                <div class="border rounded-4 p-4 bg-light d-flex align-items-center justify-content-center" style="min-height: 380px;">
+                    <img src="{{ product.image }}" alt="{{ product.name }}"
+                         class="img-fluid"
+                         style="max-height: 330px; object-fit: contain;"
+                         onerror="this.onerror=null; this.src='https://placehold.co/350x350/ffffff/333333?text={{ product.brand }}';">
+                </div>
+            </div>
+
+            <!-- Cột phải: Thông tin & Mua hàng -->
+            <div class="col-md-7">
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle mb-2">{{ product.brand }}</span>
+                <h3 class="fw-bold mb-2">{{ product.name }}</h3>
+
+                <div class="d-flex align-items-center gap-3 text-muted small mb-3">
+                    <span><i class="bi bi-star-fill text-warning"></i> <strong class="text-dark">{{ product.rating if product.rating <= 5 else 4.9 }}</strong></span>
+                    <span>•</span>
+                    <span>Đã bán {{ product.reviews or 120 }}</span>
+                    <span>•</span>
+                    <span class="{{ 'text-success fw-semibold' if product.stock > 0 else 'text-danger fw-semibold' }}">
+                        {{ 'Còn hàng (' ~ product.stock ~ ' máy)' if product.stock > 0 else 'Hết hàng' }}
+                    </span>
+                </div>
+
+               <!-- Giá bán -->
+{% set cur_price = (product.price | int) if product.price else 0 %}
+{% set old_price = (product.old_price | int) if product.old_price else 0 %}
+<div class="bg-light rounded-3 p-3 mb-3">
+    <div class="d-flex align-items-baseline gap-2">
+        <span class="fs-3 fw-bold text-danger">{{ "{:,.0f}".format(cur_price).replace(",", ".") }}₫</span>
+        {% if old_price > cur_price %}
+            {% set discount = (((old_price - cur_price) / old_price) * 100) | round | int %}
+            <span class="text-muted text-decoration-line-through">{{ "{:,.0f}".format(old_price).replace(",", ".") }}₫</span>
+            <span class="badge bg-danger">-{{ discount }}%</span>
+        {% endif %}
+    </div>
+</div>
+
+                <!-- Thông số & Mô tả -->
+                {% if product.specs %}
+                <div class="mb-3">
+                    <div class="fw-semibold small text-secondary mb-1">Thông số nổi bật:</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for s in product.specs.split(';') %}
+                            {% if s.strip() %}
+                            <span class="badge bg-light text-dark border fw-normal px-3 py-2">{{ s.strip() }}</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <p class="text-secondary small mb-4">{{ product.description }}</p>
+
+                <!-- Nút hành động -->
+                <div class="d-flex flex-wrap gap-2">
+                    <form method="POST" action="{{ url_for('add_to_cart', product_id=product.id) }}" class="d-flex gap-2 flex-grow-1">
+                        <input type="hidden" name="quantity" value="1">
+                        <button type="submit" name="action" value="buy_now" class="btn btn-danger btn-lg px-4 fw-semibold flex-grow-1" {% if product.stock <= 0 %}disabled{% endif %}>
+                            MUA NGAY
+                        </button>
+                        <button type="submit" name="action" value="add" class="btn btn-outline-danger btn-lg px-4 fw-semibold" {% if product.stock <= 0 %}disabled{% endif %}>
+                            <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('toggle_compare', product_id=product.id) }}">
+                        <button type="submit" class="btn btn-outline-primary btn-lg px-3" title="So sánh sản phẩm">
+                            <i class="bi bi-arrow-left-right"></i> So sánh
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sản phẩm liên quan -->
+    <h5 class="fw-bold mb-3">Sản phẩm cùng hãng / liên quan</h5>
+    <div class="row row-cols-2 row-cols-md-4 g-3">
+        {% for p in related %}
+            {% include "client/_product_card.html" %}
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

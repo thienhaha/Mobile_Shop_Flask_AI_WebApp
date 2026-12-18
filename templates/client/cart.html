@@ -1,0 +1,313 @@
+{% extends "client/base.html" %}
+{% block title %}Giỏ hàng của bạn - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<style>
+    .cart-icon-circle {
+        width: 44px;
+        height: 44px;
+        background-color: #cb1c22;
+        color: #fff;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+    .cart-checkbox {
+        width: 18px;
+        height: 18px;
+        accent-color: #cb1c22;
+        cursor: pointer;
+    }
+    .qty-box {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff;
+    }
+    .qty-btn {
+        border: none;
+        background: #f8f9fa;
+        width: 30px;
+        height: 30px;
+        font-weight: 700;
+        color: #333;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+    .qty-btn:hover {
+        background: #e9ecef;
+    }
+    .qty-val {
+        width: 36px;
+        text-align: center;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+    .summary-header {
+        background-color: #cb1c22;
+        color: #fff;
+        padding: 14px 20px;
+        font-weight: 700;
+        font-size: 1.05rem;
+        border-radius: 16px 16px 0 0;
+    }
+</style>
+
+<div class="container py-4" id="cartContainer" data-discount="{{ discount | int }}">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{{ url_for('home') }}" class="text-decoration-none text-secondary"><i class="bi bi-house-door"></i></a></li>
+            <li class="breadcrumb-item active text-dark fw-semibold">Giỏ hàng</li>
+        </ol>
+    </nav>
+
+    {% if items %}
+    <div class="row g-4">
+        <!-- CỘT TRÁI: DANH SÁCH SẢN PHẨM TRONG GIỎ -->
+        <div class="col-lg-8">
+            <div class="bg-white rounded-4 shadow-sm p-4 mb-3">
+                <!-- Tiêu đề Giỏ hàng & Nút Xóa tất cả -->
+                <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="cart-icon-circle"><i class="bi bi-cart3"></i></span>
+                        <div>
+                            <h5 class="fw-bold mb-0">Giỏ hàng của bạn</h5>
+                            <small class="text-muted">Có {{ items | length }} sản phẩm trong giỏ hàng</small>
+                        </div>
+                    </div>
+                    <form method="POST" action="{{ url_for('clear_cart') }}" onsubmit="return confirm('Xóa toàn bộ sản phẩm trong giỏ hàng?');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-3 px-3">
+                            <i class="bi bi-trash3 me-1"></i> Xóa tất cả
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Bảng sản phẩm -->
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light text-secondary small">
+                            <tr>
+                                <th style="width: 40px;">
+                                    <input type="checkbox" id="checkAllTop" class="cart-checkbox" checked>
+                                </th>
+                                <th>Sản phẩm</th>
+                                <th class="text-center">Đơn giá</th>
+                                <th class="text-center">Số lượng</th>
+                                <th class="text-end">Thành tiền</th>
+                                <th class="text-center" style="width: 70px;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product, qty, subtotal in items %}
+                            <tr class="cart-row" data-subtotal="{{ subtotal }}">
+                                <td>
+                                    <input type="checkbox" name="selected_ids" value="{{ product.id }}"
+                                           class="cart-checkbox item-checkbox" checked>
+                                </td>
+                                <td class="py-3">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="{{ product.image }}" alt="{{ product.name }}"
+                                             class="rounded border bg-white p-1"
+                                             style="width: 64px; height: 64px; object-fit: contain;"
+                                             onerror="this.onerror=null; this.src='https://placehold.co/80x80/ffffff/333333?text={{ product.brand }}';">
+                                        <div>
+                                            <a href="{{ url_for('product_detail', product_id=product.id) }}"
+                                               class="fw-bold text-dark text-decoration-none d-block mb-1" style="font-size: 0.92rem;">
+                                                {{ product.name }}
+                                            </a>
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle fw-normal" style="font-size: 0.72rem;">
+                                                <i class="bi bi-check2"></i> Còn hàng
+                                            </span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-center">
+                                    <div class="fw-bold text-danger small">
+                                        {{ "{:,.0f}".format(product.price).replace(",", ".") }}₫
+                                    </div>
+                                    {% if product.old_price and (product.old_price | int) > (product.price | int) %}
+                                    <div class="text-muted text-decoration-line-through" style="font-size: 0.75rem;">
+                                        {{ "{:,.0f}".format(product.old_price | int).replace(",", ".") }}₫
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <div class="qty-box">
+                                        <form method="POST" action="{{ url_for('step_cart', product_id=product.id, delta='dec') }}" class="m-0">
+                                            <button type="submit" class="qty-btn">−</button>
+                                        </form>
+                                        <span class="qty-val">{{ qty }}</span>
+                                        <form method="POST" action="{{ url_for('step_cart', product_id=product.id, delta='inc') }}" class="m-0">
+                                            <button type="submit" class="qty-btn">+</button>
+                                        </form>
+                                    </div>
+                                </td>
+                                <td class="text-end fw-bold text-danger small text-nowrap">
+                                    {{ "{:,.0f}".format(subtotal).replace(",", ".") }}₫
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ url_for('remove_cart', product_id=product.id) }}"
+                                       class="btn btn-sm btn-outline-danger border-0" title="Xóa sản phẩm">
+                                        <i class="bi bi-trash3"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Thanh công cụ Chọn tất cả & Xóa mục đã chọn -->
+                <div class="d-flex align-items-center gap-3 pt-3 mt-3 border-top">
+                    <label class="d-flex align-items-center gap-2 small fw-semibold text-dark mb-0" style="cursor: pointer;">
+                        <input type="checkbox" id="checkAllBottom" class="cart-checkbox" checked>
+                        Chọn tất cả
+                    </label>
+
+                    <form id="bulkDeleteForm" method="POST" action="{{ url_for('remove_selected_cart') }}" class="m-0">
+                        <div id="hiddenSelectedInputs"></div>
+                        <button type="submit" class="btn btn-light border btn-sm rounded-3 text-danger fw-semibold px-3">
+                            <i class="bi bi-trash3 me-1"></i> Xóa mục đã chọn
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <a href="{{ url_for('products') }}" class="btn btn-white bg-white border rounded-pill px-4 py-2 small fw-semibold shadow-sm text-dark">
+                <i class="bi bi-arrow-left me-1"></i> Tiếp tục mua sắm
+            </a>
+        </div>
+
+        <!-- CỘT PHẢI: TỔNG ĐƠN HÀNG -->
+        <div class="col-lg-4">
+            <div class="bg-white rounded-4 shadow-sm overflow-hidden">
+                <div class="summary-header d-flex align-items-center gap-2">
+                    <i class="bi bi-receipt"></i> Tổng đơn hàng
+                </div>
+
+                <div class="p-4">
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-secondary">Tạm tính (<span id="selectedCount">{{ items | length }}</span> sản phẩm)</span>
+                        <span class="fw-bold text-dark" id="subtotalDisplay">{{ "{:,.0f}".format(total).replace(",", ".") }}₫</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-3 small">
+                        <span class="text-secondary">Giảm giá</span>
+                        <span class="fw-semibold text-success">-{{ "{:,.0f}".format(discount).replace(",", ".") }}₫</span>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <span class="fw-bold text-dark">Tổng thanh toán</span>
+                        <span class="fw-bold fs-4 text-danger" id="finalTotalDisplay">
+                            {{ "{:,.0f}".format(final_total).replace(",", ".") }}₫
+                        </span>
+                    </div>
+
+                    <a href="{{ url_for('checkout') }}" class="btn btn-danger btn-lg w-100 rounded-3 fw-bold mb-3 shadow-sm">
+                        <i class="bi bi-credit-card-2-back me-1"></i> Đặt hàng ngay <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+
+                    <!-- Ô nhập mã giảm giá -->
+                    <form method="POST" action="{{ url_for('apply_coupon') }}" class="input-group mb-3">
+                        <span class="input-group-text bg-white text-danger"><i class="bi bi-ticket-perforated-fill"></i></span>
+                        <input type="text" name="coupon_code" value="{{ coupon_code }}"
+                               class="form-control form-control-sm" placeholder="Nhập mã giảm giá...">
+                        <button type="submit" class="btn btn-outline-danger btn-sm fw-semibold px-3">Áp dụng</button>
+                    </form>
+
+                    <!-- Cam kết mua hàng an toàn -->
+                    <div class="rounded-3 p-3 d-flex align-items-center gap-3" style="background-color: #f0fdf4; border: 1px solid #bbf7d0;">
+                        <i class="bi bi-shield-fill-check fs-3 text-success"></i>
+                        <div>
+                            <div class="fw-bold text-success small">Mua hàng an toàn</div>
+                            <div class="text-muted" style="font-size: 0.74rem;">Thanh toán bảo mật, hỗ trợ đổi trả 7 ngày</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-4 shadow-sm p-5 text-center">
+        <i class="bi bi-cart-x text-muted display-3"></i>
+        <h5 class="fw-bold mt-3">Giỏ hàng của bạn đang trống</h5>
+        <p class="text-muted small mb-4">Hãy chọn thêm các mẫu điện thoại yêu thích để tiến hành đặt hàng.</p>
+        <a href="{{ url_for('products') }}" class="btn btn-danger rounded-pill px-4 fw-semibold">
+            Khám phá điện thoại ngay
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const checkTop = document.getElementById("checkAllTop");
+    const checkBottom = document.getElementById("checkAllBottom");
+    const itemChecks = document.querySelectorAll(".item-checkbox");
+    const discountVal = parseInt(document.getElementById("cartContainer").dataset.discount || "0", 10);
+
+    function formatVND(num) {
+        return num.toLocaleString("vi-VN") + "₫";
+    }
+
+    function recalculate() {
+        let count = 0;
+        let sum = 0;
+        document.querySelectorAll(".cart-row").forEach(row => {
+            const cb = row.querySelector(".item-checkbox");
+            if (cb && cb.checked) {
+                count++;
+                sum += parseInt(row.dataset.subtotal || "0", 10);
+            }
+        });
+        document.getElementById("selectedCount").textContent = count;
+        document.getElementById("subtotalDisplay").textContent = formatVND(sum);
+        const finalSum = Math.max(0, sum - (count > 0 ? discountVal : 0));
+        document.getElementById("finalTotalDisplay").textContent = formatVND(finalSum);
+
+        const allChecked = itemChecks.length > 0 && count === itemChecks.length;
+        if (checkTop) checkTop.checked = allChecked;
+        if (checkBottom) checkBottom.checked = allChecked;
+    }
+
+    function toggleAll(checked) {
+        itemChecks.forEach(cb => cb.checked = checked);
+        recalculate();
+    }
+
+    if (checkTop) checkTop.addEventListener("change", () => toggleAll(checkTop.checked));
+    if (checkBottom) checkBottom.addEventListener("change", () => toggleAll(checkBottom.checked));
+    itemChecks.forEach(cb => cb.addEventListener("change", recalculate));
+
+    const bulkForm = document.getElementById("bulkDeleteForm");
+    if (bulkForm) {
+        bulkForm.addEventListener("submit", function (e) {
+            const container = document.getElementById("hiddenSelectedInputs");
+            container.innerHTML = "";
+            let selected = 0;
+            itemChecks.forEach(cb => {
+                if (cb.checked) {
+                    selected++;
+                    const input = document.createElement("input");
+                    input.type = "hidden";
+                    input.name = "selected_ids";
+                    input.value = cb.value;
+                    container.appendChild(input);
+                }
+            });
+            if (selected === 0) {
+                e.preventDefault();
+                alert("Vui lòng chọn ít nhất 1 sản phẩm để xóa.");
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

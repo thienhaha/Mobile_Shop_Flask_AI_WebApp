@@ -1,0 +1,133 @@
+{% extends "client/base.html" %}
+
+{% block title %}Tài khoản - Mobile Shop{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ms-account-wrap {
+    max-width: 720px;
+    margin: 28px auto 48px;
+    padding: 0 16px;
+  }
+  .ms-account-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: 22px 24px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  }
+  .ms-account-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .ms-account-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: #fef2f2;
+    color: #dc2626;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ms-account-kicker {
+    font-size: 12px;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .ms-account-name {
+    margin: 2px 0 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .ms-account-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 16px 0 18px;
+  }
+  .ms-meta-item {
+    background: #f8fafc;
+    border: 1px solid #edf2f7;
+    border-radius: 10px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ms-meta-label {
+    font-size: 12px;
+    color: #64748b;
+  }
+  .ms-meta-value {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1e293b;
+    word-break: break-word;
+  }
+  .ms-account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .ms-btn-history {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 16px;
+    border-radius: 9px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+  .ms-btn-history:hover {
+    background: #b91c1c;
+    color: #ffffff;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ms-account-wrap">
+  <div class="ms-account-card">
+    <div class="ms-account-top">
+      <div class="ms-account-badge" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21a8 8 0 0 0-16 0" />
+          <circle cx="12" cy="8" r="4" />
+        </svg>
+      </div>
+      <div>
+        <div class="ms-account-kicker">Tài khoản</div>
+        <h2 class="ms-account-name">{{ current_user.full_name }}</h2>
+      </div>
+    </div>
+
+    <div class="ms-account-meta">
+      <div class="ms-meta-item">
+        <span class="ms-meta-label">Email</span>
+        <span class="ms-meta-value">{{ current_user.email }}</span>
+      </div>
+      <div class="ms-meta-item">
+        <span class="ms-meta-label">Số điện thoại</span>
+        <span class="ms-meta-value">{{ current_user.phone or "Chưa cập nhật" }}</span>
+      </div>
+    </div>
+
+    <div class="ms-account-actions">
+      <a href="/orders" class="ms-btn-history">Xem lịch sử mua hàng</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,292 @@
+{% extends "client/base.html" %}
+{% block title %}Thanh toán đơn hàng - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<style>
+    .step-badge {
+        width: 26px;
+        height: 26px;
+        background-color: #cb1c22;
+        color: #fff;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    .payment-option {
+        cursor: pointer;
+        border: 1.5px solid #dee2e6;
+        border-radius: 12px;
+        padding: 14px 8px;
+        text-align: center;
+        transition: all 0.2s ease;
+        background-color: #fff;
+        position: relative;
+        height: 100%;
+    }
+    .payment-option:hover {
+        border-color: #198754;
+    }
+    .payment-radio:checked + .payment-option {
+        border-color: #198754;
+        background-color: #f0fdf4;
+        box-shadow: 0 2px 8px rgba(25, 135, 84, 0.14);
+    }
+    .payment-radio {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        accent-color: #198754;
+        z-index: 2;
+    }
+    .summary-header {
+        background-color: #cb1c22;
+        color: #fff;
+        padding: 14px 20px;
+        font-weight: 700;
+        font-size: 1.05rem;
+        border-radius: 16px 16px 0 0;
+    }
+</style>
+
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{{ url_for('home') }}" class="text-decoration-none text-secondary"><i class="bi bi-house-door"></i></a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('cart') }}" class="text-decoration-none text-secondary">Giỏ hàng</a></li>
+            <li class="breadcrumb-item text-secondary">Đặt hàng</li>
+            <li class="breadcrumb-item active text-danger fw-semibold">Thanh toán</li>
+        </ol>
+    </nav>
+
+    <form method="POST" action="{{ url_for('checkout') }}">
+        <div class="row g-4">
+            <!-- CỘT TRÁI: THÔNG TIN GIAO HÀNG, THANH TOÁN & XÁC NHẬN -->
+            <div class="col-lg-8">
+                <!-- 1. Thông tin giao hàng -->
+                <div class="bg-white rounded-4 shadow-sm p-4 mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
+                            <span class="step-badge">1</span> Thông tin giao hàng
+                        </h5>
+                        <a href="{{ url_for('account') }}" class="btn btn-outline-danger btn-sm rounded-3 px-3">
+                            <i class="bi bi-geo-alt-fill me-1"></i> Quản lý địa chỉ
+                        </a>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-dark">
+                                Họ và tên người nhận <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-secondary"><i class="bi bi-person-fill"></i></span>
+                                <input type="text" name="receiver_name" class="form-control"
+                                       value="{{ current_user.full_name if current_user else '' }}"
+                                       placeholder="Nhập họ tên người nhận" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-dark">
+                                Số điện thoại <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-secondary"><i class="bi bi-telephone-fill"></i></span>
+                                <input type="text" name="phone" class="form-control"
+                                       value="{{ current_user.phone if (current_user and current_user.phone) else '' }}"
+                                       placeholder="Nhập số điện thoại liên hệ" required>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold text-dark">
+                                Địa chỉ giao hàng <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-white text-secondary"><i class="bi bi-geo-alt-fill"></i></span>
+                                <input type="text" name="address" class="form-control"
+                                       placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố..." required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Phương thức thanh toán -->
+                <div class="bg-white rounded-4 shadow-sm p-4 mb-3">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                        <span class="step-badge">2</span> Phương thức thanh toán
+                    </h5>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6 col-md-3">
+                            <label class="w-100 h-100 position-relative">
+                                <input type="radio" name="payment_method" value="COD" class="payment-radio"
+                                       data-title="Thanh toán khi nhận hàng (COD)"
+                                       data-desc="Bạn sẽ thanh toán bằng tiền mặt trực tiếp cho nhân viên giao hàng khi nhận máy.">
+                                <div class="payment-option">
+                                    <i class="bi bi-cash-coin fs-2 text-success d-block mb-1"></i>
+                                    <div class="fw-bold text-dark" style="font-size: 0.8rem;">Thanh toán khi nhận hàng</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">(COD)</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="w-100 h-100 position-relative">
+                                <input type="radio" name="payment_method" value="BANK_TRANSFER" class="payment-radio"
+                                       data-title="Chuyển khoản ngân hàng (Internet Banking)"
+                                       data-desc="Chuyển khoản trực tiếp qua số tài khoản ngân hàng của Mobile Shop với nội dung là mã đơn hàng.">
+                                <div class="payment-option">
+                                    <i class="bi bi-bank fs-2 text-primary d-block mb-1"></i>
+                                    <div class="fw-bold text-dark" style="font-size: 0.8rem;">Chuyển khoản ngân hàng</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">(Internet Banking)</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="w-100 h-100 position-relative">
+                                <input type="radio" name="payment_method" value="ONLINE_WALLET" class="payment-radio"
+                                       data-title="Thanh toán trực tuyến (Ví điện tử, Thẻ ATM)"
+                                       data-desc="Hỗ trợ thanh toán nhanh qua ví MoMo, ZaloPay, VNPay hoặc thẻ ATM nội địa / Visa / Mastercard.">
+                                <div class="payment-option">
+                                    <i class="bi bi-wallet2 fs-2 text-info d-block mb-1"></i>
+                                    <div class="fw-bold text-dark" style="font-size: 0.8rem;">Thanh toán trực tuyến</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">(Ví điện tử, Thẻ ATM)</div>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label class="w-100 h-100 position-relative">
+                                <input type="radio" name="payment_method" value="VIETQR" class="payment-radio" checked
+                                       data-title="Thanh toán bằng mã QR"
+                                       data-desc="Quét mã QR bằng ứng dụng ngân hàng (Vietcombank, MB Bank, Techcombank, BIDV,...) để thanh toán nhanh chóng.">
+                                <div class="payment-option">
+                                    <span class="badge bg-success position-absolute top-0 end-0 m-2" style="font-size: 0.65rem;">Mới</span>
+                                    <i class="bi bi-qr-code-scan fs-2 text-dark d-block mb-1"></i>
+                                    <div class="fw-bold text-dark" style="font-size: 0.8rem;">Quét mã QR</div>
+                                    <div class="text-muted" style="font-size: 0.72rem;">(VietQR)</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Khung hướng dẫn phương thức thanh toán động -->
+                    <div class="rounded-3 p-3 d-flex align-items-center gap-3" style="background-color: #f0fdf4; border: 1px solid #bbf7d0;">
+                        <i class="bi bi-check-circle-fill fs-4 text-success"></i>
+                        <div>
+                            <div class="fw-bold text-success small" id="payGuideTitle">Thanh toán bằng mã QR</div>
+                            <div class="text-secondary" style="font-size: 0.78rem;" id="payGuideDesc">
+                                Quét mã QR bằng ứng dụng ngân hàng (Vietcombank, MB Bank, Techcombank, BIDV,...) để thanh toán nhanh chóng.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Xác nhận đơn hàng -->
+                <div class="bg-white rounded-4 shadow-sm p-4 mb-3">
+                    <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+                        <span class="step-badge">3</span> Xác nhận đơn hàng
+                    </h5>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="agreeTerms" checked required style="accent-color: #cb1c22;">
+                        <label class="form-check-label small text-dark" for="agreeTerms">
+                            Tôi đã đọc và đồng ý với <a href="#" class="text-danger text-decoration-none fw-semibold">Điều khoản sử dụng</a>
+                            và <a href="#" class="text-danger text-decoration-none fw-semibold">Chính sách bảo mật</a> của Mobile Shop.
+                        </label>
+                    </div>
+                </div>
+
+                <a href="{{ url_for('cart') }}" class="btn btn-white bg-white border rounded-pill px-4 py-2 small fw-semibold shadow-sm text-dark">
+                    <i class="bi bi-arrow-left me-1"></i> Quay lại giỏ hàng
+                </a>
+            </div>
+
+            <!-- CỘT PHẢI: ĐƠN HÀNG CỦA BẠN -->
+            <div class="col-lg-4">
+                <div class="bg-white rounded-4 shadow-sm overflow-hidden">
+                    <div class="summary-header d-flex align-items-center gap-2">
+                        <i class="bi bi-cart3"></i> Đơn hàng của bạn
+                    </div>
+
+                    <div class="p-4">
+                        <!-- Danh sách sản phẩm -->
+                        <div class="mb-3">
+                            {% for product, qty, subtotal in items %}
+                            <div class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                                <div class="d-flex align-items-center gap-3">
+                                    <img src="{{ product.image }}" alt="{{ product.name }}"
+                                         class="rounded border bg-white p-1"
+                                         style="width: 58px; height: 58px; object-fit: contain;"
+                                         onerror="this.onerror=null; this.src='https://placehold.co/70x70/ffffff/333333?text={{ product.brand }}';">
+                                    <div>
+                                        <div class="fw-bold text-dark small mb-1">{{ product.name }}</div>
+                                        <span class="badge bg-light text-secondary border fw-normal" style="font-size: 0.72rem;">x {{ qty }}</span>
+                                    </div>
+                                </div>
+                                <div class="fw-bold text-danger small text-nowrap ms-2">
+                                    {{ "{:,.0f}".format(subtotal).replace(",", ".") }}₫
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Bảng tính tiền -->
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-secondary">Tạm tính:</span>
+                            <span class="fw-bold text-dark">{{ "{:,.0f}".format(total).replace(",", ".") }}₫</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2 small">
+                            <span class="text-secondary">Phí vận chuyển:</span>
+                            <span class="text-success fw-semibold">Miễn phí</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3 small">
+                            <span class="text-secondary">Giảm giá:</span>
+                            <span class="text-danger fw-semibold">-{{ "{:,.0f}".format(discount).replace(",", ".") }}₫</span>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-3"
+                             style="background-color: #fff5f5;">
+                            <span class="fw-bold text-dark">Tổng thanh toán:</span>
+                            <span class="fw-bold fs-4 text-danger">{{ "{:,.0f}".format(final_total).replace(",", ".") }}₫</span>
+                        </div>
+
+                        <button type="submit" class="btn btn-danger btn-lg w-100 rounded-3 fw-bold mb-3 shadow-sm">
+                            <i class="bi bi-check-lg me-1"></i> Xác nhận đặt hàng
+                        </button>
+
+                        <!-- Cam kết thanh toán an toàn -->
+                        <div class="rounded-3 p-3 d-flex align-items-center gap-3" style="background-color: #f0fdf4; border: 1px solid #bbf7d0;">
+                            <i class="bi bi-shield-fill-check fs-3 text-success"></i>
+                            <div>
+                                <div class="fw-bold text-success small">Thanh toán an toàn</div>
+                                <div class="text-muted" style="font-size: 0.74rem;">Thông tin của bạn được bảo mật tuyệt đối</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const radios = document.querySelectorAll(".payment-radio");
+    const titleEl = document.getElementById("payGuideTitle");
+    const descEl = document.getElementById("payGuideDesc");
+
+    radios.forEach(radio => {
+        radio.addEventListener("change", function () {
+            if (this.checked) {
+                titleEl.textContent = this.dataset.title;
+                descEl.textContent = this.dataset.desc;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

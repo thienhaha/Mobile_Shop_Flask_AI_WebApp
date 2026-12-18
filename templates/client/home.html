@@ -1,0 +1,440 @@
+{% extends "client/base.html" %}
+
+{% block title %}MOBILE SHOP - Trang chủ{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Hero Banner lớn */
+    .hero-banner-card {
+        background: radial-gradient(circle at 60% 45%, #e62e3d 0%, #7d0811 45%, #1c0508 100%);
+        border-radius: 18px;
+        min-height: 310px;
+        position: relative;
+        overflow: hidden;
+        color: #fff;
+    }
+    .promo-pill-badge {
+        background-color: #d71920;
+        color: #fff;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 5px 14px;
+        border-radius: 50px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .discount-ribbon {
+        background: #fff;
+        color: #111;
+        padding: 12px 24px;
+        border-radius: 10px;
+        transform: rotate(-3deg);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        display: inline-block;
+    }
+    .discount-ribbon .amount {
+        color: #d71920;
+        font-size: 1.85rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+    /* Thanh thương hiệu */
+    .brand-strip {
+        background: #fff;
+        border-radius: 14px;
+        padding: 12px 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .brand-pill {
+        border: 1px solid #e5e7eb;
+        border-radius: 50px;
+        padding: 7px 20px;
+        background: #fff;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .brand-pill:hover, .brand-pill.active {
+        border-color: #d71920;
+        background-color: #fff5f5;
+        transform: translateY(-1px);
+    }
+    /* Thanh lọc */
+    .filter-strip {
+        background: #fff;
+        border-radius: 14px;
+        padding: 12px 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .filter-strip .form-control, .filter-strip .form-select {
+        border-radius: 50px;
+        font-size: 0.85rem;
+        border-color: #e5e7eb;
+        padding-left: 16px;
+    }
+    /* Lưới 5 cột sản phẩm trên desktop */
+    @media (min-width: 1200px) {
+        .col-xl-2-4 {
+            flex: 0 0 auto;
+            width: 20%;
+        }
+    }
+    /* Thẻ sản phẩm */
+    .product-card-modern {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid #f0f0f0;
+        padding: 14px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        transition: all 0.25s;
+    }
+    .product-card-modern:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.08);
+        border-color: #e5e7eb;
+    }
+    .product-badge-top {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 4px 10px;
+        border-radius: 50px;
+        color: #fff;
+        z-index: 2;
+    }
+    .wishlist-btn-circle {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #fff;
+        border: 1px solid #eee;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+    }
+    .wishlist-btn-circle:hover {
+        color: #d71920;
+        border-color: #d71920;
+    }
+    .product-img-wrap {
+        height: 165px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 14px 0 8px;
+    }
+    .product-img-wrap img {
+        max-height: 100%;
+        max-width: 100%;
+        object-fit: contain;
+        transition: transform 0.25s;
+    }
+    .product-card-modern:hover .product-img-wrap img {
+        transform: scale(1.04);
+    }
+    .installment-tag {
+        display: inline-block;
+        background: #f3f4f6;
+        color: #4b5563;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        margin-bottom: 6px;
+    }
+    .btn-add-cart-red {
+        background-color: #d71920;
+        color: #fff;
+        border: none;
+        border-radius: 50px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        padding: 8px 12px;
+        width: 100%;
+        transition: background 0.2s;
+    }
+    .btn-add-cart-red:hover {
+        background-color: #b5141a;
+        color: #fff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+
+    <!-- 1. HERO BANNER CAROUSEL -->
+    <div id="heroBannerCarousel" class="carousel slide mb-3" data-bs-ride="carousel">
+        <div class="carousel-indicators mb-2">
+            <button type="button" data-bs-target="#heroBannerCarousel" data-bs-slide-to="0" class="active"></button>
+            <button type="button" data-bs-target="#heroBannerCarousel" data-bs-slide-to="1"></button>
+            <button type="button" data-bs-target="#heroBannerCarousel" data-bs-slide-to="2"></button>
+        </div>
+
+        <div class="carousel-inner rounded-4 shadow-sm">
+            <!-- Slide 1 -->
+            <div class="carousel-item active">
+                <div class="hero-banner-card p-4 p-lg-5 d-flex align-items-center">
+                    <div class="row w-100 align-items-center g-4">
+                        <div class="col-lg-5 ps-lg-4">
+                            <div class="promo-pill-badge mb-3">
+                                <i class="bi bi-fire text-warning"></i> SIÊU KHUYẾN MÃI
+                            </div>
+                            <h1 class="fw-bold mb-2" style="font-size: 2.8rem; line-height: 1.1;">
+                                iPhone <span style="color: #ff9999;">16</span>
+                            </h1>
+                            <p class="fs-5 text-white-50 mb-4">Bứt phá mọi giới hạn</p>
+                            <a href="{{ url_for('products', brand='Apple') }}" class="btn btn-light rounded-pill px-4 py-2 fw-bold text-dark shadow-sm">
+                                Mua ngay <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                        <div class="col-lg-3 text-center d-none d-md-block">
+                            <img src="https://cdn.tgdd.vn/Products/Images/42/329149/iphone-16-pro-max-sa-mac-thumb-600x600.jpg"
+                                 alt="iPhone 16" class="img-fluid rounded-4 shadow" style="max-height: 230px; object-fit: contain;">
+                        </div>
+                        <div class="col-lg-4 text-center">
+                            <div class="discount-ribbon mb-4">
+                                <div class="fw-bold small">Giảm ngay</div>
+                                <div class="amount">2.000.000<sup style="font-size: 1rem;">đ</sup></div>
+                            </div>
+                            <div class="d-flex justify-content-center gap-3 text-center small">
+                                <div>
+                                    <div class="bg-white bg-opacity-25 rounded-3 p-2 mb-1 mx-auto" style="width: 38px; height: 38px;"><i class="bi bi-shield-check"></i></div>
+                                    <div style="font-size: 0.72rem;">Trả góp<br>0%</div>
+                                </div>
+                                <div>
+                                    <div class="bg-white bg-opacity-25 rounded-3 p-2 mb-1 mx-auto" style="width: 38px; height: 38px;"><i class="bi bi-gift"></i></div>
+                                    <div style="font-size: 0.72rem;">Tặng<br>phụ kiện</div>
+                                </div>
+                                <div>
+                                    <div class="bg-white bg-opacity-25 rounded-3 p-2 mb-1 mx-auto" style="width: 38px; height: 38px;"><i class="bi bi-truck"></i></div>
+                                    <div style="font-size: 0.72rem;">Miễn phí<br>vận chuyển</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slide 2 -->
+            <div class="carousel-item">
+                <div class="hero-banner-card p-4 p-lg-5 d-flex align-items-center" style="background: linear-gradient(120deg, #111827 0%, #1e3a8a 60%, #2563eb 100%);">
+                    <div class="row w-100 align-items-center">
+                        <div class="col-lg-7 ps-lg-4">
+                            <div class="promo-pill-badge bg-primary mb-3"><i class="bi bi-stars text-warning"></i> GALAXY AI MỚI</div>
+                            <h2 class="fw-bold display-5 mb-2">Samsung Galaxy S25 Ultra</h2>
+                            <p class="fs-5 text-white-50 mb-4">Quyền năng AI đỉnh cao - Thu cũ đổi mới trợ giá đến 3 triệu</p>
+                            <a href="{{ url_for('products', brand='Samsung') }}" class="btn btn-light rounded-pill px-4 py-2 fw-bold text-dark">
+                                Khám phá ngay <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                        <div class="col-lg-5 text-center">
+                            <div class="discount-ribbon">
+                                <div class="fw-bold small">Ưu đãi độc quyền</div>
+                                <div class="amount text-primary">3.000.000<sup style="font-size: 1rem;">đ</sup></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button class="carousel-control-prev" type="button" data-bs-target="#heroBannerCarousel" data-bs-slide="prev" style="width: 45px;">
+            <span class="bg-dark bg-opacity-50 rounded-circle p-2 d-flex align-items-center justify-content-center"><i class="bi bi-chevron-left text-white"></i></span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#heroBannerCarousel" data-bs-slide="next" style="width: 45px;">
+            <span class="bg-dark bg-opacity-50 rounded-circle p-2 d-flex align-items-center justify-content-center"><i class="bi bi-chevron-right text-white"></i></span>
+        </button>
+    </div>
+
+    <!-- 2. THANH CHỌN THƯƠNG HIỆU -->
+    <div id="filter-section" class="brand-strip d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-bold text-dark me-2">Thương hiệu:</span>
+            <a href="{{ url_for('home', brand='Apple') }}#filter-section" class="brand-pill text-dark {{ 'active' if active_brand == 'Apple' }}">
+                <i class="bi bi-apple"></i> Apple
+            </a>
+            <a href="{{ url_for('home', brand='Samsung') }}#filter-section" class="brand-pill {{ 'active' if active_brand == 'Samsung' }}" style="color: #1428a0;">
+                SAMSUNG
+            </a>
+            <a href="{{ url_for('home', brand='Xiaomi') }}#filter-section" class="brand-pill text-dark {{ 'active' if active_brand == 'Xiaomi' }}">
+                <span class="badge rounded-2" style="background: #ff6900;">mi</span> xiaomi
+            </a>
+            <a href="{{ url_for('home', brand='OPPO') }}#filter-section" class="brand-pill {{ 'active' if active_brand == 'OPPO' }}" style="color: #048a4c;">
+                oppo
+            </a>
+            <a href="{{ url_for('home', brand='realme') }}#filter-section" class="brand-pill {{ 'active' if active_brand == 'realme' }}" style="color: #eab308;">
+                realme
+            </a>
+            <a href="{{ url_for('home', brand='vivo') }}#filter-section" class="brand-pill {{ 'active' if active_brand == 'vivo' }}" style="color: #2563eb;">
+                vivo
+            </a>
+        </div>
+        <a href="{{ url_for('products') }}" class="text-danger text-decoration-none fw-semibold small">
+            Xem tất cả <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    <!-- 3. THANH LỌC ĐA ĐIỀU KIỆN -->
+    <div class="filter-strip mb-4">
+        <form method="GET" action="{{ url_for('products') }}" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <div class="position-relative">
+                    <input type="text" name="q" class="form-control pe-4" placeholder="Tên sản phẩm..." value="{{ request.args.get('q', '') }}">
+                    <i class="bi bi-search position-absolute top-50 end-0 translate-middle-y me-3 text-muted"></i>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <select name="brand" class="form-select">
+                    <option value="">Tất cả hãng</option>
+                    <option value="Apple" {{ 'selected' if active_brand == 'Apple' }}>Apple</option>
+                    <option value="Samsung" {{ 'selected' if active_brand == 'Samsung' }}>Samsung</option>
+                    <option value="Xiaomi" {{ 'selected' if active_brand == 'Xiaomi' }}>Xiaomi</option>
+                    <option value="OPPO" {{ 'selected' if active_brand == 'OPPO' }}>OPPO</option>
+                    <option value="realme" {{ 'selected' if active_brand == 'realme' }}>realme</option>
+                    <option value="vivo" {{ 'selected' if active_brand == 'vivo' }}>vivo</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="min_price" class="form-select">
+                    <option value="">Giá từ</option>
+                    <option value="2000000">Từ 2 triệu</option>
+                    <option value="5000000">Từ 5 triệu</option>
+                    <option value="10000000">Từ 10 triệu</option>
+                    <option value="15000000">Từ 15 triệu</option>
+                    <option value="20000000">Từ 20 triệu</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="max_price" class="form-select">
+                    <option value="">Giá đến</option>
+                    <option value="5000000">Dưới 5 triệu</option>
+                    <option value="10000000">Dưới 10 triệu</option>
+                    <option value="15000000">Dưới 15 triệu</option>
+                    <option value="20000000">Dưới 20 triệu</option>
+                    <option value="30000000">Dưới 30 triệu</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="sort" class="form-select">
+                    <option value="newest">Mới nhất</option>
+                    <option value="price_asc">Giá tăng dần</option>
+                    <option value="price_desc">Giá giảm dần</option>
+                    <option value="bestseller">Bán chạy nhất</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-danger rounded-pill w-100 fw-semibold" style="font-size: 0.85rem;">
+                    <i class="bi bi-funnel"></i> Lọc
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 4. DANH SÁCH SẢN PHẨM (KẾT QUẢ LỌC HOẶC SẢN PHẨM NỔI BẬT) -->
+    {% set display_products = filtered_products if is_filtering else featured %}
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
+            <i class="bi bi-fire text-danger"></i>
+            {% if is_filtering %}
+                Kết quả tìm kiếm ({{ display_products|length }} sản phẩm)
+            {% else %}
+                Sản phẩm nổi bật
+            {% endif %}
+        </h5>
+        <a href="{{ url_for('products') }}" class="text-danger text-decoration-none fw-semibold small">
+            Xem tất cả <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    <div class="row g-3">
+        {% for p in display_products %}
+        <div class="col-6 col-md-4 col-lg-3 col-xl-2-4">
+            <div class="product-card-modern">
+                <!-- Nhãn trạng thái góc trái trên -->
+                {% if p.old_price and p.old_price > p.price %}
+                    {% set discount_pct = (((p.old_price - p.price) / p.old_price) * 100) | round | int %}
+                    <span class="product-badge-top bg-danger">Giảm {{ discount_pct }}%</span>
+                {% elif p.is_new %}
+                    <span class="product-badge-top bg-success">Mới</span>
+                {% elif p.is_sale %}
+                    <span class="product-badge-top bg-warning text-dark">Khuyến mãi</span>
+                {% else %}
+                    <span class="product-badge-top bg-success">Bán chạy</span>
+                {% endif %}
+
+                <!-- Nút yêu thích góc phải trên -->
+                <form action="{{ url_for('toggle_wishlist', product_id=p.id) }}" method="POST">
+                    <button type="submit" class="wishlist-btn-circle" title="Thêm vào yêu thích">
+                        <i class="bi bi-heart"></i>
+                    </button>
+                </form>
+
+                <!-- Ảnh sản phẩm -->
+                <a href="{{ url_for('product_detail', product_id=p.id) }}" class="product-img-wrap text-decoration-none">
+                    <img src="{{ p.image or 'https://via.placeholder.com/200x200?text=Mobile+Shop' }}" alt="{{ p.name }}">
+                </a>
+
+                <!-- Tag Trả góp 0% -->
+                <div>
+                    <span class="installment-tag">Trả góp 0%</span>
+                </div>
+
+                <!-- Tên sản phẩm -->
+                <a href="{{ url_for('product_detail', product_id=p.id) }}" class="text-decoration-none text-dark fw-bold mb-1" style="font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.6em;">
+                    {{ p.name }}
+                </a>
+
+                <!-- Đánh giá sao -->
+                <div class="d-flex align-items-center gap-1 mb-2" style="font-size: 0.75rem;">
+                    <span class="text-warning">
+                        <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                    </span>
+                    <span class="text-muted">{{ p.rating or 4.8 }} ({{ p.reviews or 120 }} đánh giá)</span>
+                </div>
+
+                <!-- Giá bán & Giá gốc -->
+                <div class="mt-auto mb-2">
+                    {% if p.old_price and p.old_price > p.price %}
+                        <span class="text-muted text-decoration-line-through small me-1">{{ "{:,.0f}".format(p.old_price) }}đ</span>
+                    {% endif %}
+                    <span class="text-danger fw-bold fs-6">{{ "{:,.0f}".format(p.price) }}đ</span>
+                </div>
+
+                <!-- Nút Thêm vào giỏ -->
+                <form action="{{ url_for('add_to_cart', product_id=p.id) }}" method="POST">
+                    <input type="hidden" name="quantity" value="1">
+                    <button type="submit" class="btn-add-cart-red">
+                        <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="bg-white rounded-4 p-5 text-center text-muted">
+                Không tìm thấy sản phẩm phù hợp với điều kiện lọc hiện tại.
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

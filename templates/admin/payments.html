@@ -1,0 +1,218 @@
+{% extends "admin/base.html" %}
+
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h4 class="mb-0 fw-bold">💳 Quản lý thanh toán &amp; Giao dịch</h4>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for cat, msg in messages %}
+        <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- 8. Thống kê thanh toán -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm bg-primary text-white h-100">
+        <div class="card-body">
+          <div class="small opacity-75">Tổng số giao dịch</div>
+          <div class="fs-4 fw-bold mt-1">{{ stats.total_transactions }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm bg-success text-white h-100">
+        <div class="card-body">
+          <div class="small opacity-75">Tổng tiền đã thanh toán</div>
+          <div class="fs-4 fw-bold mt-1">{{ "{:,.0f}".format(stats.total_paid_amount).replace(",", ".") }}đ</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm bg-warning text-dark h-100">
+        <div class="card-body">
+          <div class="small opacity-75">Chưa hoàn tất / Chờ xử lý</div>
+          <div class="fs-4 fw-bold mt-1">{{ stats.pending_count }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm bg-info text-dark h-100">
+        <div class="card-body">
+          <div class="small opacity-75">VietQR đã thu / COD dự kiến</div>
+          <div class="fw-bold mt-1">
+            QR: {{ "{:,.0f}".format(stats.total_vietqr_paid).replace(",", ".") }}đ<br>
+            COD: {{ "{:,.0f}".format(stats.total_cod_amount).replace(",", ".") }}đ
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2, 3, 4. Tìm kiếm & Lọc trạng thái / phương thức -->
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <form method="GET" action="{{ url_for('admin_payments') }}" class="row g-2 align-items-center">
+        <div class="col-md-4">
+          <input type="text" name="q" value="{{ q }}" class="form-control"
+                 placeholder="Tìm mã đơn, mã giao dịch, tên khách hàng...">
+        </div>
+        <div class="col-md-3">
+          <select name="status" class="form-select" onchange="this.form.submit()">
+            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>Tất cả trạng thái</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Chờ thanh toán</option>
+            <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Đã thanh toán</option>
+            <option value="failed" {% if status_filter == 'failed' %}selected{% endif %}>Thanh toán thất bại</option>
+            <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Đã hết hạn</option>
+            <option value="refunded" {% if status_filter == 'refunded' %}selected{% endif %}>Đã hoàn tiền</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <div class="btn-group w-100" role="group">
+            <a href="{{ url_for('admin_payments', q=q, status=status_filter, method='all') }}"
+               class="btn btn-sm {% if method_filter == 'all' %}btn-dark{% else %}btn-outline-dark{% endif %}">Tất cả</a>
+            <a href="{{ url_for('admin_payments', q=q, status=status_filter, method='vietqr') }}"
+               class="btn btn-sm {% if method_filter == 'vietqr' %}btn-primary{% else %}btn-outline-primary{% endif %}">VietQR</a>
+            <a href="{{ url_for('admin_payments', q=q, status=status_filter, method='cod') }}"
+               class="btn btn-sm {% if method_filter == 'cod' %}btn-success{% else %}btn-outline-success{% endif %}">COD</a>
+          </div>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+          <button type="submit" class="btn btn-primary w-100">Tìm</button>
+          <a href="{{ url_for('admin_payments') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1, 5, 6, 7. Danh sách giao dịch & Thao tác -->
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Mã đơn</th>
+            <th>Khách hàng</th>
+            <th>Phương thức</th>
+            <th>Mã giao dịch</th>
+            <th>Số tiền</th>
+            <th>Trạng thái</th>
+            <th>Thời gian</th>
+            <th class="text-end">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in payments %}
+          <tr>
+            <td><strong>{{ p.order_code }}</strong></td>
+            <td>
+              <div class="fw-semibold">{{ p.customer_name }}</div>
+              {% if p.customer_phone %}<div class="small text-muted">{{ p.customer_phone }}</div>{% endif %}
+            </td>
+            <td>
+              {% if p.method == 'VietQR' %}
+                <span class="badge bg-primary">VietQR</span>
+              {% else %}
+                <span class="badge bg-success">COD</span>
+              {% endif %}
+            </td>
+            <td><code>{{ p.tx_code }}</code></td>
+            <td class="fw-bold text-danger">{{ "{:,.0f}".format(p.amount).replace(",", ".") }}đ</td>
+            <td><span class="badge bg-{{ p.badge_class }}">{{ p.status_label }}</span></td>
+            <td class="small text-muted">
+              {{ p.created_at.strftime("%d/%m/%Y %H:%M") if p.created_at else "" }}
+            </td>
+            <td class="text-end">
+              <button type="button" class="btn btn-sm btn-outline-secondary me-1"
+                      onclick="openPaymentDetail({{ p.id }})">Chi tiết</button>
+
+              {% if p.status != 'paid' and p.status != 'refunded' %}
+              <form action="{{ url_for('admin_update_payment_status', order_id=p.id) }}" method="POST" class="d-inline">
+                <input type="hidden" name="payment_status" value="paid">
+                <button type="submit" class="btn btn-sm btn-success">Xác nhận</button>
+              </form>
+              {% endif %}
+
+              {% if p.status == 'paid' %}
+              <form action="{{ url_for('admin_update_payment_status', order_id=p.id) }}" method="POST" class="d-inline"
+                    onsubmit="return confirm('Xác nhận hoàn tiền cho đơn {{ p.order_code }}?');">
+                <input type="hidden" name="payment_status" value="refunded">
+                <button type="submit" class="btn btn-sm btn-outline-info text-dark">Hoàn tiền</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center py-4 text-muted">Không có giao dịch nào phù hợp.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Xem chi tiết thanh toán -->
+<div class="modal fade" id="paymentDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Chi tiết giao dịch thanh toán</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="paymentDetailBody">
+        Đang tải...
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function formatVND(num) {
+  return Number(num || 0).toLocaleString("vi-VN") + "đ";
+}
+
+function openPaymentDetail(orderId) {
+  const bodyEl = document.getElementById("paymentDetailBody");
+  bodyEl.innerHTML = "<p class='text-muted mb-0'>Đang tải dữ liệu...</p>";
+  const modal = new bootstrap.Modal(document.getElementById("paymentDetailModal"));
+  modal.show();
+
+  fetch(`/admin/payments/${orderId}/detail`)
+    .then(r => r.json())
+    .then(data => {
+      const itemsHtml = (data.items || []).map(it =>
+        `<li>${it.name} × ${it.qty} — <strong>${formatVND(it.price * it.qty)}</strong></li>`
+      ).join("") || "<li class='text-muted'>Không có thông tin sản phẩm</li>";
+
+      bodyEl.innerHTML = `
+        <div class="row g-2 mb-3">
+          <div class="col-sm-6"><strong>Mã đơn hàng:</strong> ${data.order_code}</div>
+          <div class="col-sm-6"><strong>Trạng thái:</strong> ${data.status_label}</div>
+          <div class="col-sm-6"><strong>Người thanh toán:</strong> ${data.customer_name}</div>
+          <div class="col-sm-6"><strong>Số điện thoại:</strong> ${data.customer_phone || "—"}</div>
+          <div class="col-sm-6"><strong>Phương thức:</strong> ${data.method}</div>
+          <div class="col-sm-6"><strong>Mã giao dịch:</strong> <code>${data.tx_code}</code></div>
+          <div class="col-sm-6"><strong>Số tiền:</strong> <span class="text-danger fw-bold">${formatVND(data.amount)}</span></div>
+          <div class="col-sm-6"><strong>Thời gian:</strong> ${data.created_at || "—"}</div>
+        </div>
+        <div>
+          <strong>Sản phẩm trong đơn:</strong>
+          <ul class="mt-1 mb-0">${itemsHtml}</ul>
+        </div>
+      `;
+    })
+    .catch(() => {
+      bodyEl.innerHTML = "<p class='text-danger mb-0'>Không tải được chi tiết giao dịch.</p>";
+    });
+}
+</script>
+{% endblock %}

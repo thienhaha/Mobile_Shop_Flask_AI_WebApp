@@ -1,0 +1,137 @@
+{% extends "admin/base.html" %}
+
+{% block title %}Chi tiết đơn hàng #{{ order.id }} - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('admin_orders') }}" class="text-decoration-none text-muted small">
+            <i class="bi bi-arrow-left"></i> Quay lại danh sách đơn hàng
+        </a>
+        <h3 class="fw-bold text-dark mt-2 mb-0">Đơn hàng #{{ order.id }}</h3>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin_order_invoice', order_id=order.id) }}" target="_blank" class="btn btn-outline-dark fw-semibold">
+            <i class="bi bi-printer me-1"></i> In hóa đơn
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- CỘT TRÁI: DANH SÁCH SẢN PHẨM & TỔNG TIỀN -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                <h5 class="fw-bold mb-0">Sản phẩm đặt mua</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light small">
+                            <tr>
+                                <th>SẢN PHẨM</th>
+                                <th class="text-center">ĐƠN GIÁ</th>
+                                <th class="text-center">SỐ LƯỢNG</th>
+                                <th class="text-end">THÀNH TIỀN</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.items %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ item.product.name if item.product else 'Sản phẩm đã xóa' }}</div>
+                                </td>
+                                <td class="text-center">{{ "{:,.0f}".format(item.price) }} đ</td>
+                                <td class="text-center fw-bold">{{ item.quantity }}</td>
+                                <td class="text-end fw-bold text-dark">{{ "{:,.0f}".format(item.price * item.quantity) }} đ</td>
+                            </tr>
+                            {% endfor %}
+                            <tr class="border-top">
+                                <td colspan="3" class="text-end fw-bold pt-3">Tổng cộng:</td>
+                                <td class="text-end fw-bold text-danger fs-5 pt-3">{{ "{:,.0f}".format(order.total) }} đ</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CỘT PHẢI: TRẠNG THÁI & THÔNG TIN NGƯỜI NHẬN -->
+    <div class="col-lg-4">
+        <!-- Cập nhật trạng thái đơn hàng -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3 text-secondary">CẬP NHẬT TRẠNG THÁI</h6>
+                <div class="mb-3">
+                    <div class="small text-muted mb-1">Trạng thái hiện tại:</div>
+                    {% set st_meta = order_statuses.get(order.status, {'label': order.status, 'badge': 'bg-secondary'}) %}
+                    <span class="badge {{ st_meta.badge }} rounded-pill px-3 py-2 fw-semibold">
+                        {{ st_meta.label }}
+                    </span>
+                </div>
+
+                {% if order.status != 'cancelled' and order.status != 'completed' %}
+                    <form method="POST" action="{{ url_for('admin_order_status', order_id=order.id) }}" class="mb-3">
+                        <label class="form-label small fw-semibold text-secondary">Chuyển sang trạng thái:</label>
+                        <div class="d-flex gap-2">
+                            <select name="status" class="form-select">
+                                <option value="pending" {% if order.status == 'pending' %}selected{% endif %}>Chờ xác nhận</option>
+                                <option value="confirmed" {% if order.status == 'confirmed' %}selected{% endif %}>Đã xác nhận</option>
+                                <option value="shipping" {% if order.status == 'shipping' %}selected{% endif %}>Đang giao</option>
+                                <option value="completed" {% if order.status == 'completed' %}selected{% endif %}>Hoàn thành</option>
+                            </select>
+                            <button type="submit" class="btn btn-primary fw-semibold text-nowrap">Lưu</button>
+                        </div>
+                    </form>
+
+                    <!-- Hủy đơn hoàn kho -->
+                    <form method="POST" action="{{ url_for('admin_order_cancel', order_id=order.id) }}">
+                        <button type="submit" class="btn btn-outline-danger w-100 fw-semibold" 
+                                onclick="return confirm('Bạn có chắc chắn muốn hủy đơn hàng này? Số lượng sản phẩm sẽ được tự động cộng lại vào kho.');">
+                            <i class="bi bi-x-circle me-1"></i> Hủy đơn (Hoàn tồn kho)
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="alert alert-light border small text-muted mb-0">
+                        Đơn hàng đã ở trạng thái kết thúc ({{ st_meta.label }}), không thể chỉnh sửa tiếp.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Thông tin người nhận -->
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3 text-secondary">THÔNG TIN KHÁCH HÀNG</h6>
+                <div class="small">
+                    <div class="mb-2">
+                        <span class="text-muted d-block">Người nhận:</span>
+                        <span class="fw-bold">{{ order.receiver_name or (order.user.full_name if order.user else 'Khách hàng') }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted d-block">Số điện thoại:</span>
+                        <span class="fw-bold">{{ order.phone }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted d-block">Email tài khoản:</span>
+                        <span class="fw-semibold">{{ order.user.email if order.user else 'Khách vãng lai' }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted d-block">Địa chỉ nhận hàng:</span>
+                        <span class="fw-semibold">{{ order.address }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted d-block">Phương thức thanh toán:</span>
+                        <span class="badge bg-light text-dark border">{{ order.payment_method }}</span>
+                    </div>
+                    <div class="mb-0">
+                        <span class="text-muted d-block">Thời gian đặt:</span>
+                        <span class="fw-semibold">{{ order.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

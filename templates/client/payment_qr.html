@@ -1,0 +1,212 @@
+{% extends "client/base.html" %}
+{% block title %}Quét mã QR thanh toán - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="rounded-4 shadow-sm p-4 text-center border" style="background-color: #FFFDF9; border-color: #EDE7DF !important;">
+
+                <div class="mb-3">
+                    <div id="statusIconWrap">
+                        {% if payment_status == 'paid' %}
+                            <i class="bi bi-check-circle-fill text-success display-4"></i>
+                            <h3 class="fw-bold mt-2 text-success">Thanh toán thành công!</h3>
+                        {% elif payment_status == 'expired' %}
+                            <i class="bi bi-exclamation-circle-fill text-danger display-4"></i>
+                            <h3 class="fw-bold mt-2 text-danger">Mã QR đã hết hạn</h3>
+                        {% else %}
+                            <i class="bi bi-qr-code-scan display-4" style="color: #d71920;"></i>
+                            <h3 class="fw-bold mt-2">Đặt hàng thành công!</h3>
+                        {% endif %}
+                    </div>
+
+                    <p class="text-muted small mb-2">
+                        Mã đơn hàng: <strong style="color: #d71920;">#{{ order.id }}</strong>
+                        &nbsp;|&nbsp;
+                        Trạng thái thanh toán:
+                        <span id="paymentBadge" class="badge rounded-pill
+                            {% if payment_status == 'paid' %}bg-success
+                            {% elif payment_status == 'expired' %}bg-danger
+                            {% else %}bg-warning text-dark{% endif %}">
+                            {% if payment_status == 'paid' %}Đã thanh toán
+                            {% elif payment_status == 'expired' %}Đã hết hạn
+                            {% else %}Chờ thanh toán{% endif %}
+                        </span>
+                    </p>
+                </div>
+
+                <!-- Đếm ngược 5 phút -->
+                <div id="countdownBox" class="alert alert-warning py-2 px-3 rounded-3 small mb-3 {% if payment_status != 'pending' %}d-none{% endif %}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-clock-history me-1"></i>Thời gian giữ mã QR còn lại:</span>
+                        <strong id="countdownTimer" class="fs-5 text-danger font-monospace">05:00</strong>
+                    </div>
+                    <div class="text-start mt-1 text-muted" style="font-size: 0.78rem;">
+                        Hệ thống tự động đối soát qua Webhook khi nhận được giao dịch hợp lệ.
+                    </div>
+                </div>
+
+                <!-- Khung mã QR -->
+                <div class="position-relative d-inline-block p-3 bg-white rounded-4 border mb-3 shadow-sm">
+                    <img id="qrImage"
+                         src="{{ qr_url }}"
+                         alt="VietQR Payment MB Bank"
+                         class="img-fluid rounded {% if payment_status == 'expired' %}opacity-25{% endif %}"
+                         style="max-width: 260px;">
+
+                    <div id="expiredOverlay"
+                         class="position-absolute top-50 start-50 translate-middle w-100 px-3 {% if payment_status != 'expired' %}d-none{% endif %}">
+                        <div class="bg-white border border-danger rounded-3 p-3 shadow-sm">
+                            <p class="fw-bold text-danger small mb-2">Đã hết 5 phút thanh toán mã QR</p>
+                            <a href="{{ url_for('orders') }}" class="btn btn-sm btn-danger rounded-pill px-3">
+                                Xem đơn hàng
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thông tin chuyển khoản -->
+                <div class="text-start rounded-3 p-3 small mb-4 border" style="background-color: #FAF8F5; border-color: #EDE7DF !important;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary">Ngân hàng:</span>
+                        <strong class="text-dark">{{ bank_name }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary">Số tài khoản:</span>
+                        <div>
+                            <strong class="text-dark me-1">{{ account_no }}</strong>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="copyText('{{ account_no }}', this)">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary">Chủ tài khoản:</span>
+                        <strong class="text-dark">{{ account_name }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-secondary">Số tiền:</span>
+                        <strong class="fs-5" style="color: #d71920;">{{ "{:,.0f}".format(order.total).replace(",", ".") }}₫</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-secondary">Nội dung chuyển khoản:</span>
+                        <div>
+                            <strong class="text-primary me-1">{{ transfer_content }}</strong>
+                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="copyText('{{ transfer_content }}', this)">
+                                Copy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('orders') }}" class="btn text-white flex-grow-1 rounded-pill fw-semibold" style="background-color: #d71920;">
+                        Xem lịch sử đơn hàng
+                    </a>
+                    <a href="{{ url_for('home') }}" class="btn btn-outline-secondary flex-grow-1 rounded-pill fw-semibold">
+                        Về trang chủ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const orderId = {{ order.id }};
+    const expiresAtMs = {{ (expires_at_iso and 1) and "new Date(" ~ expires_at_iso|tojson ~ ").getTime()" or "null" }};
+    let remainingSec = {{ remaining_seconds | int }};
+    let currentPaymentStatus = {{ payment_status | tojson }};
+
+    function copyText(text, btn) {
+        navigator.clipboard.writeText(text);
+        const oldText = btn.innerText;
+        btn.innerText = "Đã chép";
+        setTimeout(() => { btn.innerText = oldText; }, 1500);
+    }
+
+    function renderCountdown(sec) {
+        const safeSec = Math.max(0, Math.floor(sec));
+        const mins = String(Math.floor(safeSec / 60)).padStart(2, "0");
+        const secs = String(safeSec % 60).padStart(2, "0");
+        const el = document.getElementById("countdownTimer");
+        if (el) el.innerText = `${mins}:${secs}`;
+    }
+
+    function markAsExpiredUI() {
+        currentPaymentStatus = "expired";
+        document.getElementById("countdownBox").classList.add("d-none");
+        document.getElementById("qrImage").classList.add("opacity-25");
+        document.getElementById("expiredOverlay").classList.remove("d-none");
+
+        const badge = document.getElementById("paymentBadge");
+        badge.className = "badge rounded-pill bg-danger";
+        badge.innerText = "Đã hết hạn";
+
+        document.getElementById("statusIconWrap").innerHTML = `
+            <i class="bi bi-exclamation-circle-fill text-danger display-4"></i>
+            <h3 class="fw-bold mt-2 text-danger">Mã QR đã hết hạn</h3>
+        `;
+    }
+
+    function markAsPaidUI() {
+        currentPaymentStatus = "paid";
+        document.getElementById("countdownBox").classList.add("d-none");
+        document.getElementById("expiredOverlay").classList.add("d-none");
+        document.getElementById("qrImage").classList.remove("opacity-25");
+
+        const badge = document.getElementById("paymentBadge");
+        badge.className = "badge rounded-pill bg-success";
+        badge.innerText = "Đã thanh toán";
+
+        document.getElementById("statusIconWrap").innerHTML = `
+            <i class="bi bi-check-circle-fill text-success display-4"></i>
+            <h3 class="fw-bold mt-2 text-success">Thanh toán thành công!</h3>
+        `;
+    }
+
+    renderCountdown(remainingSec);
+
+    const timerInterval = setInterval(() => {
+        if (currentPaymentStatus !== "pending") {
+            clearInterval(timerInterval);
+            return;
+        }
+        if (expiresAtMs !== null) {
+            remainingSec = Math.floor((expiresAtMs - Date.now()) / 1000);
+        } else {
+            remainingSec -= 1;
+        }
+
+        if (remainingSec <= 0) {
+            renderCountdown(0);
+            markAsExpiredUI();
+            clearInterval(timerInterval);
+            return;
+        }
+        renderCountdown(remainingSec);
+    }, 1000);
+
+    const statusPollInterval = setInterval(async () => {
+        if (currentPaymentStatus !== "pending") {
+            clearInterval(statusPollInterval);
+            return;
+        }
+        try {
+            const res = await fetch(`/api/payment/status/${orderId}`);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.payment_status === "paid") {
+                markAsPaidUI();
+                clearInterval(statusPollInterval);
+            } else if (data.payment_status === "expired") {
+                markAsExpiredUI();
+                clearInterval(statusPollInterval);
+            }
+        } catch (err) {
+            console.error("Lỗi kiểm tra trạng thái thanh toán:", err);
+        }
+    }, 3000);
+</script>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "client/base.html" %}
+{% block title %}Đơn hàng của tôi - MOBILE SHOP{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0">
+            <i class="bi bi-bag-check-fill text-danger me-2"></i>Đơn hàng của tôi
+        </h3>
+        <a href="{{ url_for('products') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">
+            <i class="bi bi-plus-lg me-1"></i> Tiếp tục mua sắm
+        </a>
+    </div>
+
+    {% if orders %}
+        {% for o in orders %}
+        <div class="bg-white rounded-4 shadow-sm p-4 mb-3 border border-light-subtle">
+            <!-- Header đơn hàng -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">
+                <div>
+                    <span class="fw-bold text-dark fs-6">Đơn hàng #{{ o.id }}</span>
+                    <span class="text-muted small ms-2">
+                        <i class="bi bi-clock me-1"></i>{{ o.created_at.strftime('%d/%m/%Y %H:%M') if o.created_at else '' }}
+                    </span>
+                </div>
+                <div>
+                    {% set st = order_statuses.get(o.status, {'label': o.status, 'badge': 'bg-secondary'}) if order_statuses is defined else {'label': o.status, 'badge': 'bg-secondary'} %}
+                    <span class="badge {{ st.badge }} px-3 py-2 rounded-pill">{{ st.label }}</span>
+                </div>
+            </div>
+
+            <!-- Danh sách sản phẩm trong đơn -->
+            <div class="mb-3">
+                {% for item in o.items %}
+                <div class="d-flex align-items-center justify-content-between py-2 border-bottom border-light">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="{{ item.product.image if item.product else '' }}"
+                             alt="{{ item.product.name if item.product else 'Sản phẩm' }}"
+                             class="rounded border bg-white p-1"
+                             style="width: 56px; height: 56px; object-fit: contain;"
+                             onerror="this.onerror=null; this.src='https://placehold.co/70x70/ffffff/333333?text=Phone';">
+                        <div>
+                            <div class="fw-semibold text-dark small">
+                                {{ item.product.name if item.product else 'Sản phẩm #' ~ item.product_id }}
+                            </div>
+                            <div class="text-muted" style="font-size: 0.78rem;">
+                                Số lượng: {{ item.quantity }} × {{ "{:,.0f}".format(item.price).replace(",", ".") }}₫
+                            </div>
+                        </div>
+                    </div>
+                    <div class="fw-bold text-dark small">
+                        {{ "{:,.0f}".format(item.price * item.quantity).replace(",", ".") }}₫
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Thông tin giao hàng & Tổng tiền -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-1">
+                <div class="text-secondary small">
+                    <div><i class="bi bi-person me-1"></i><strong>{{ o.receiver_name }}</strong> • {{ o.phone }}</div>
+                    <div><i class="bi bi-geo-alt me-1"></i>{{ o.address }} • Thanh toán: <strong>{{ o.payment_method }}</strong></div>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="text-end">
+                        <span class="text-muted small d-block">Tổng thanh toán</span>
+                        <span class="fw-bold fs-5 text-danger">{{ "{:,.0f}".format(o.total).replace(",", ".") }}₫</span>
+                    </div>
+
+                    {% if o.status == 'pending' %}
+                    <form method="POST" action="{{ url_for('client_cancel_order', order_id=o.id) }}"
+                          onsubmit="return confirm('Bạn có chắc chắn muốn hủy đơn hàng #{{ o.id }}?');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-3 px-3">
+                            Hủy đơn
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="bg-white rounded-4 shadow-sm p-5 text-center">
+            <i class="bi bi-bag-x text-muted display-3"></i>
+            <h5 class="fw-bold mt-3">Bạn chưa có đơn hàng nào</h5>
+            <p class="text-muted small mb-4">Hãy chọn chiếc điện thoại ưng ý và đặt đơn hàng đầu tiên nhé!</p>
+            <a href="{{ url_for('products') }}" class="btn btn-danger rounded-pill px-4 fw-semibold">
+                Mua sắm ngay
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
